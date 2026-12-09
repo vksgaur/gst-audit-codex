@@ -1,0 +1,2655 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The GST Audit Codex — Knowledge Graph & Field Manual</title>
+
+  <!-- Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- D3.js v7 -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & THEME VARIABLES (Dark Studio Default + Warm Light)
+       ===================================================================== */
+    :root, [data-theme="dark"] {
+      --bg-canvas: #0b0f19;
+      --bg-surface: #111827;
+      --bg-elevated: #182133;
+      --bg-hover: #1f2937;
+      --border-subtle: #1f2937;
+      --border-strong: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --graph-link: #334155;
+      --graph-link-hi: #94a3b8;
+      --label-halo: #0b0f19;
+      --accent-indigo: #6366f1;
+      --shadow-panel: 0 20px 50px -12px rgba(0, 0, 0, 0.75);
+      --amber-bg: rgba(245, 158, 11, 0.10);
+      --amber-border: rgba(245, 158, 11, 0.35);
+      --amber-text: #fcd34d;
+    }
+
+    [data-theme="light"] {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f1f5f9;
+      --bg-hover: #e2e8f0;
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --graph-link: #cbd5e1;
+      --graph-link-hi: #475569;
+      --label-halo: #f8fafc;
+      --accent-indigo: #4f46e5;
+      --shadow-panel: 0 20px 45px -15px rgba(15, 23, 42, 0.18);
+      --amber-bg: rgba(245, 158, 11, 0.12);
+      --amber-border: rgba(217, 119, 6, 0.35);
+      --amber-text: #92400e;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Theme-aware utility classes */
+    .t-canvas { background-color: var(--bg-canvas); }
+    .t-surface { background-color: var(--bg-surface); }
+    .t-elevated { background-color: var(--bg-elevated); }
+    .t-border { border-color: var(--border-subtle); }
+    .t-border-strong { border-color: var(--border-strong); }
+    .t-text { color: var(--text-primary); }
+    .t-text-sec { color: var(--text-secondary); }
+    .t-text-muted { color: var(--text-muted); }
+    .t-hover:hover { background-color: var(--bg-hover); }
+    .t-shadow { box-shadow: var(--shadow-panel); }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* Graph Styling */
+    #graph-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      user-select: none;
+    }
+    #graph-svg:active { cursor: grabbing; }
+
+    .node-label {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      fill: var(--text-primary);
+      pointer-events: none;
+      text-anchor: middle;
+      paint-order: stroke;
+      stroke: var(--label-halo);
+      stroke-width: 3.5px;
+      stroke-linejoin: round;
+    }
+    .node-label.is-stub {
+      fill: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* Subtle dot-grid background for graph canvas */
+    .graph-grid-bg {
+      background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Markdown rendering inside Inspector */
+    .md-content p { margin: 0 0 0.65rem 0; line-height: 1.6; }
+    .md-content p:last-child { margin-bottom: 0; }
+    .md-content h3, .md-content h4 {
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0.9rem 0 0.4rem 0;
+      font-size: 0.92rem;
+    }
+    .md-content ul {
+      list-style-type: disc;
+      padding-left: 1.25rem;
+      margin: 0.35rem 0 0.75rem 0;
+    }
+    .md-content li { margin-bottom: 0.3rem; line-height: 1.55; }
+    .md-content code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8em;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.3rem;
+      color: #38bdf8;
+    }
+    [data-theme="light"] .md-content code { color: #0284c7; }
+    .md-content strong { color: var(--text-primary); font-weight: 600; }
+
+    /* Amber Callout */
+    .amber-callout {
+      background-color: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+    }
+
+    /* Slide-over transition */
+    #inspector-drawer {
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #inspector-drawer.closed {
+      transform: translateX(100%);
+    }
+
+    /* Form inputs */
+    .codex-input {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .codex-input:focus {
+      border-color: #6366f1;
+    }
+    .codex-input::placeholder { color: var(--text-muted); }
+
+    /* Hide scrollbar on horizontal filter bar */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- ===================================================================
+       TOP HEADER BAR
+       =================================================================== -->
+  <header class="t-surface border-b t-border px-3 sm:px-4 h-14 flex items-center justify-between gap-2 shrink-0 z-30">
+    <!-- Left: Brand + Counters + Source Badge -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center shrink-0 shadow-sm">
+        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <circle cx="12" cy="5" r="2.5"></circle>
+          <circle cx="5" cy="18" r="2.5"></circle>
+          <circle cx="19" cy="18" r="2.5"></circle>
+          <path d="M10.7 7.2L6.3 15.8M13.3 7.2l4.4 8.6M7.5 18h9"></path>
+        </svg>
+      </div>
+      <div class="flex flex-col min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-sm sm:text-base tracking-tight truncate">GST Audit Codex</h1>
+          <span id="header-stats-badge" class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono t-elevated t-text-sec border t-border">
+            0 nodes · 0 links
+          </span>
+          <span id="source-status-badge" class="hidden lg:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border t-border t-elevated t-text-sec">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            Starter Codex
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: 3 View Switcher Tabs -->
+    <nav class="flex items-center p-1 rounded-lg t-elevated border t-border shrink-0" aria-label="Primary Views">
+      <button data-view="graph" class="view-tab px-2.5 sm:px-3.5 py-1 rounded-md text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.3 11l7.4-3.8M8.3 13l7.4 3.8"/></svg>
+        <span>Graph</span>
+      </button>
+      <button data-view="cards" class="view-tab px-2.5 sm:px-3.5 py-1 rounded-md text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Cards</span>
+      </button>
+      <button data-view="checklist" class="view-tab px-2.5 sm:px-3.5 py-1 rounded-md text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Checklist</span>
+      </button>
+    </nav>
+
+    <!-- Right: Search, Add Node, GitHub Sync, Prompt, Theme -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="btn-open-cmd" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg t-elevated border t-border t-hover text-xs t-text-sec transition-colors" title="Search Codex (Ctrl+K)">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        <span class="hidden sm:inline">Search</span>
+        <kbd class="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono rounded t-surface border t-border">Ctrl K</kbd>
+      </button>
+
+      <button id="btn-add-node" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium transition-colors shadow-sm">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="hidden sm:inline">Add / Paste</span>
+      </button>
+
+      <button id="btn-github-sync" class="relative p-2 rounded-lg t-elevated border t-border t-hover t-text-sec transition-colors" title="GitHub Sync & Settings">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+        <span id="github-dot" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-slate-500 ring-2 ring-[var(--bg-surface)]"></span>
+      </button>
+
+      <button id="btn-copy-prompt-quick" class="hidden sm:flex p-2 rounded-lg t-elevated border t-border t-hover t-text-sec transition-colors" title="Copy Gemini-to-Codex Prompt">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 10.5l-6.1 1.7L12 18l-1.9-5.8L4 10.5l6.1-1.7L12 3z"/></svg>
+      </button>
+
+      <button id="btn-theme-toggle" class="p-2 rounded-lg t-elevated border t-border t-hover t-text-sec transition-colors" title="Toggle Dark / Light Theme">
+        <svg id="icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg id="icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================================================================
+       MAIN WORKSPACE CONTAINER
+       =================================================================== -->
+  <main class="relative flex-1 overflow-hidden flex flex-col">
+
+    <!-- ===============================================================
+         VIEW 1: INTERACTIVE KNOWLEDGE GRAPH
+         =============================================================== -->
+    <section id="view-graph" class="relative flex-1 flex flex-col overflow-hidden">
+      <!-- Top Filter Strip -->
+      <div class="t-surface/95 backdrop-blur border-b t-border px-3 py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2 z-20 shrink-0">
+        <!-- Pillar Filter Pills -->
+        <div id="graph-pillar-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0"></div>
+
+        <!-- Type Toggles + Zoom Controls -->
+        <div class="flex items-center justify-between lg:justify-end gap-2 shrink-0">
+          <div id="graph-type-toggles" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
+
+          <div class="flex items-center gap-1 pl-2 border-l t-border shrink-0">
+            <button id="btn-zoom-in" class="p-1.5 rounded-md t-elevated border t-border t-hover t-text-sec" title="Zoom In">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button id="btn-zoom-out" class="p-1.5 rounded-md t-elevated border t-border t-hover t-text-sec" title="Zoom Out">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+            </button>
+            <button id="btn-zoom-fit" class="p-1.5 rounded-md t-elevated border t-border t-hover t-text-sec" title="Fit Graph to Screen">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            </button>
+            <button id="btn-reset-physics" class="p-1.5 rounded-md t-elevated border t-border t-hover t-text-sec" title="Reset Layout Physics">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- D3 Graph Canvas -->
+      <div id="graph-container" class="relative flex-1 graph-grid-bg overflow-hidden">
+        <svg id="graph-svg"></svg>
+
+        <!-- Bottom-Left Legend Pill -->
+        <div class="absolute bottom-3 left-3 hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-full t-surface/90 backdrop-blur border t-border text-[11px] t-text-sec pointer-events-none">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Concept / Risk</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>Law / Rule</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Books / Returns</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Industry</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border border-dashed border-slate-400"></span>Ghost Stub</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         VIEW 2: CARDS DIRECTORY
+         =============================================================== -->
+    <section id="view-cards" class="hidden flex-1 flex-col overflow-hidden">
+      <!-- Directory Filter Bar -->
+      <div class="t-surface border-b t-border px-4 py-3 flex flex-wrap items-center gap-2.5 shrink-0">
+        <div class="relative flex-1 min-w-[200px] max-w-md">
+          <svg class="w-4 h-4 t-text-muted absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input id="cards-search" type="text" placeholder="Filter by title, section, GSTR table, ledger..." class="codex-input pl-9" />
+        </div>
+        <select id="cards-filter-pillar" class="codex-input !w-auto min-w-[160px]"></select>
+        <select id="cards-filter-type" class="codex-input !w-auto min-w-[135px]">
+          <option value="all">All Types</option>
+          <option value="concept">Concept / Risk</option>
+          <option value="law">Law / Rule</option>
+          <option value="books">Books / Returns</option>
+          <option value="industry">Industry</option>
+        </select>
+        <select id="cards-filter-industry" class="codex-input !w-auto min-w-[155px]"></select>
+        <span id="cards-count-label" class="text-xs t-text-muted ml-auto font-mono"></span>
+      </div>
+
+      <!-- Cards Grid -->
+      <div id="cards-grid" class="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 content-start"></div>
+    </section>
+
+    <!-- ===============================================================
+         VIEW 3: DYNAMIC AUDIT CHECKLIST GENERATOR
+         =============================================================== -->
+    <section id="view-checklist" class="hidden flex-1 flex-col overflow-hidden">
+      <!-- Checklist Controls -->
+      <div class="t-surface border-b t-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-medium t-text-sec">Pillar:</label>
+            <select id="check-filter-pillar" class="codex-input !w-auto min-w-[165px]"></select>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-medium t-text-sec">Industry:</label>
+            <select id="check-filter-industry" class="codex-input !w-auto min-w-[165px]"></select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-copy-checklist" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy Markdown
+          </button>
+          <button id="btn-reset-checks" class="px-3 py-1.5 rounded-lg t-elevated border t-border t-hover text-xs font-medium t-text-sec transition-colors">
+            Reset Checks
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar Strip -->
+      <div class="t-elevated/60 border-b t-border px-4 py-2.5 flex items-center gap-4 shrink-0">
+        <span id="check-progress-text" class="text-xs font-mono font-medium t-text-sec whitespace-nowrap">0 / 0 completed</span>
+        <div class="flex-1 h-2 rounded-full t-surface border t-border overflow-hidden">
+          <div id="check-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <span id="check-progress-pct" class="text-xs font-mono t-text-muted">0%</span>
+      </div>
+
+      <!-- Checklist Items -->
+      <div id="checklist-list" class="flex-1 overflow-y-auto p-4 sm:p-6 max-w-5xl w-full mx-auto space-y-3"></div>
+    </section>
+
+    <!-- ===============================================================
+         RIGHT SLIDE-OVER AUDIT CARD INSPECTOR
+         =============================================================== -->
+    <aside id="inspector-drawer" class="closed fixed top-14 right-0 bottom-0 w-full sm:w-[460px] lg:w-[510px] t-surface border-l t-border t-shadow z-40 flex flex-col">
+      <!-- Inspector Header -->
+      <div class="px-4 py-3 border-b t-border flex items-center justify-between gap-2 shrink-0">
+        <div id="inspector-badges" class="flex items-center gap-1.5 flex-wrap"></div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btn-inspector-edit" class="p-1.5 rounded-md t-elevated border t-border t-hover t-text-sec" title="Edit Node">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button id="btn-inspector-delete" class="p-1.5 rounded-md t-elevated border t-border hover:border-rose-500/50 hover:text-rose-400 t-text-sec" title="Delete Node">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          </button>
+          <button id="btn-inspector-close" class="p-1.5 rounded-md t-elevated border t-border t-hover t-text-sec" title="Close Inspector (Esc)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Delete Confirmation Strip -->
+      <div id="inspector-delete-confirm" class="hidden px-4 py-2.5 bg-rose-500/10 border-b border-rose-500/30 flex items-center justify-between gap-2 shrink-0">
+        <span class="text-xs text-rose-400 font-medium">Delete this node from Codex?</span>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-confirm-delete-yes" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium">Delete</button>
+          <button id="btn-confirm-delete-no" class="px-2.5 py-1 rounded t-elevated border t-border text-xs t-text-sec">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Inspector Body -->
+      <div id="inspector-body" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5"></div>
+    </aside>
+  </main>
+
+  <!-- ===================================================================
+       MODAL 1: COMMAND PALETTE (Ctrl+K / Cmd+K)
+       =================================================================== -->
+  <div id="modal-cmd" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center pt-[10vh] px-3">
+    <div class="w-full max-w-xl t-surface border t-border-strong rounded-xl t-shadow overflow-hidden flex flex-col max-h-[75vh]">
+      <div class="flex items-center gap-2.5 px-4 py-3 border-b t-border">
+        <svg class="w-4 h-4 t-text-muted shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input id="cmd-input" type="text" placeholder="Search concepts, sections (e.g. 17(5), Rule 37), GSTR tables, ledgers..." class="flex-1 bg-transparent border-none outline-none text-sm t-text" />
+        <kbd class="px-1.5 py-0.5 text-[10px] font-mono rounded t-elevated border t-border t-text-muted">ESC</kbd>
+      </div>
+      <div id="cmd-results" class="overflow-y-auto divide-y divide-[var(--border-subtle)] p-1.5 space-y-0.5"></div>
+      <div class="px-4 py-2 border-t t-border t-elevated flex items-center justify-between text-[11px] t-text-muted">
+        <span>Use ↑ ↓ to navigate · Enter to open</span>
+        <span id="cmd-count"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       MODAL 2: ADD / PASTE / EDIT NODE (3 TABS)
+       =================================================================== -->
+  <div id="modal-node" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-3xl t-surface border t-border-strong rounded-xl t-shadow overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 border-b t-border flex items-center justify-between">
+        <h2 id="modal-node-title" class="font-semibold text-base">Add / Paste Codex Node</h2>
+        <button id="btn-close-node-modal" class="p-1 rounded-md t-hover t-text-sec">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="px-5 pt-2.5 border-b t-border flex items-center gap-4 text-xs sm:text-sm font-medium">
+        <button data-ntab="paste" class="node-tab pb-2.5 border-b-2 transition-colors">Paste JSON from Gemini</button>
+        <button data-ntab="editor" class="node-tab pb-2.5 border-b-2 transition-colors">Visual Node Editor</button>
+        <button data-ntab="prompt" class="node-tab pb-2.5 border-b-2 transition-colors">Copy Gemini Prompt</button>
+      </div>
+
+      <!-- Tab 1: Paste JSON -->
+      <div id="ntab-paste" class="p-5 overflow-y-auto space-y-3 flex-1">
+        <p class="text-xs t-text-sec">Paste a single JSON node object <code class="font-mono">{...}</code> or an array of nodes <code class="font-mono">[{...}]</code> generated from Gemini. Existing IDs will be updated cleanly; new IDs will be added.</p>
+        <textarea id="paste-json-input" rows="12" class="codex-input font-mono text-xs leading-relaxed" placeholder='{
+  "id": "rule-37a-non-filer",
+  "title": "Rule 37A: Supplier GSTR-3B Non-Filing",
+  "type": "law",
+  "pillar": "ITC",
+  "summary": "...",
+  "links": ["itc-reversal", "excess-itc-2b-vs-3b"]
+}'></textarea>
+        <div id="paste-validation-badge" class="text-xs px-3 py-2 rounded-lg t-elevated border t-border t-text-sec">
+          Waiting for JSON input...
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+          <button id="btn-paste-save-local" disabled class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs sm:text-sm font-medium transition-colors">
+            Save Locally
+          </button>
+          <button id="btn-paste-save-github" disabled class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs sm:text-sm font-medium transition-colors">
+            Save & Push to GitHub
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Visual Editor -->
+      <div id="ntab-editor" class="hidden p-5 overflow-y-auto space-y-3.5 flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Title *</label>
+            <input id="ed-title" type="text" class="codex-input" placeholder="e.g. Rule 37A: Supplier Non-Filing" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Node ID (slug) *</label>
+            <input id="ed-id" type="text" class="codex-input font-mono text-xs" placeholder="auto-generated-slug" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Node Type</label>
+            <select id="ed-type" class="codex-input">
+              <option value="concept">Concept / Audit Risk (Coral)</option>
+              <option value="law">Law / Section / Rule (Sky)</option>
+              <option value="books">Books / Ledger / Return (Amber)</option>
+              <option value="industry">Industry Hotspot (Emerald)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Audit Pillar</label>
+            <select id="ed-pillar" class="codex-input"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium t-text-sec mb-1">Core Summary (2-3 crisp lines) *</label>
+          <textarea id="ed-summary" rows="2" class="codex-input" placeholder="Concise takeaway for quick audit reference..."></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium t-text-sec mb-1">Deep Dive Details (Markdown supported: **bold**, - bullets, `code`)</label>
+          <textarea id="ed-details" rows="4" class="codex-input font-mono text-xs" placeholder="- Scenario 1...&#10;- Exception under Circular..."></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Where to Check in Books (one per line)</label>
+            <textarea id="ed-books" rows="3" class="codex-input text-xs" placeholder="P&L: Stock Written Off&#10;Balance Sheet: Sundry Creditors"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">GSTR Returns Impact (comma or newline)</label>
+            <textarea id="ed-returns" rows="3" class="codex-input font-mono text-xs" placeholder="GSTR-3B Table 4(B)(1), GSTR-9 Table 7E"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Legal References & Circulars (comma or newline)</label>
+            <textarea id="ed-refs" rows="2" class="codex-input text-xs" placeholder="Sec 17(5)(h) CGST Act, Circular 72/46/2018-GST"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Industries (comma separated)</label>
+            <textarea id="ed-industries" rows="2" class="codex-input text-xs" placeholder="Pharmaceuticals, Manufacturing, All"></textarea>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium t-text-sec mb-1">Interest & Penalty Angle</label>
+          <input id="ed-interest" type="text" class="codex-input text-xs" placeholder="e.g. Sec 50(3) @ 18% if wrongly availed AND utilized; Sec 73/74/74A" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium t-text-sec mb-1">Actionable Audit Check / Observation Wording</label>
+          <textarea id="ed-audit-check" rows="2" class="codex-input text-xs" placeholder="Verify quantitative stock register against P&L write-off ledger..."></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium t-text-sec mb-1.5">Connected Nodes (click pills to toggle, or add custom/stub IDs below)</label>
+          <div id="ed-links-pills" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 rounded-lg t-elevated border t-border mb-2"></div>
+          <input id="ed-custom-links" type="text" class="codex-input font-mono text-xs" placeholder="Optional extra/stub link IDs (comma separated, e.g. rule-37a-non-filer)" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-ed-save" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium">
+            Save Node
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Copy Gemini Prompt -->
+      <div id="ntab-prompt" class="hidden p-5 overflow-y-auto space-y-3 flex-1">
+        <p class="text-xs t-text-sec">Copy this dynamic prompt into any Gemini chat whenever you want to convert a cleared GST audit doubt into a ready-to-paste Codex node. It automatically includes all your current Node IDs so Gemini cross-links everything accurately.</p>
+        <textarea id="gemini-prompt-box" rows="13" readonly class="codex-input font-mono text-xs leading-relaxed"></textarea>
+        <div class="flex justify-end">
+          <button id="btn-copy-gemini-prompt" class="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy Prompt to Clipboard
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       MODAL 3: GITHUB SYNC & DATA MANAGEMENT
+       =================================================================== -->
+  <div id="modal-github" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-lg t-surface border t-border-strong rounded-xl t-shadow overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b t-border flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+          <h2 class="font-semibold text-base">GitHub Sync & Repository Data</h2>
+        </div>
+        <button id="btn-close-gh-modal" class="p-1 rounded-md t-hover t-text-sec">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <p class="text-xs t-text-sec leading-relaxed">
+          Connect a public GitHub repo to read and commit <code class="font-mono">codex.json</code> directly from your browser. Your Personal Access Token (PAT) is stored <strong>only in your browser's localStorage</strong>.
+        </p>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">GitHub Owner / Username</label>
+            <input id="gh-owner" type="text" class="codex-input font-mono text-xs" placeholder="your-username" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Repository Name</label>
+            <input id="gh-repo" type="text" class="codex-input font-mono text-xs" placeholder="gst-audit-codex" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Branch</label>
+            <input id="gh-branch" type="text" class="codex-input font-mono text-xs" value="main" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">File Path</label>
+            <input id="gh-path" type="text" class="codex-input font-mono text-xs" value="codex.json" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium t-text-sec mb-1">Personal Access Token (Fine-grained: Contents Read/Write)</label>
+          <div class="relative">
+            <input id="gh-pat" type="password" class="codex-input font-mono text-xs pr-16" placeholder="github_pat_..." />
+            <button id="btn-toggle-pat" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-0.5 text-[11px] rounded t-surface border t-border t-text-sec">Show</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button id="btn-gh-push" class="flex-1 min-w-[140px] px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors">
+            Push / Sync to GitHub
+          </button>
+          <button id="btn-gh-pull" class="flex-1 min-w-[140px] px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition-colors">
+            Pull from GitHub
+          </button>
+        </div>
+
+        <div class="border-t t-border pt-4 flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-download-json" class="px-3 py-1.5 rounded-lg t-elevated border t-border t-hover text-xs font-medium t-text">
+            Download codex.json
+          </button>
+          <button id="btn-reset-starter" class="px-3 py-1.5 rounded-lg t-elevated border border-rose-500/30 hover:bg-rose-500/10 text-xs font-medium text-rose-400">
+            Reset to Starter Data
+          </button>
+        </div>
+
+        <!-- Inline Reset Confirmation -->
+        <div id="gh-reset-confirm" class="hidden p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-2">
+          <span class="text-xs text-rose-400">Overwrite local Codex with 24 starter nodes?</span>
+          <div class="flex gap-1.5">
+            <button id="btn-reset-yes" class="px-2.5 py-1 rounded bg-rose-600 text-white text-xs font-medium">Yes, Reset</button>
+            <button id="btn-reset-no" class="px-2.5 py-1 rounded t-elevated border t-border text-xs t-text-sec">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       TOAST NOTIFICATION CONTAINER
+       =================================================================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================
+       APPLICATION JAVASCRIPT
+       =================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* -----------------------------------------------------------------
+         1. CONSTANTS & STARTER DATASET (24 Nodes across all 7 Pillars)
+         ----------------------------------------------------------------- */
+      const PILLARS = [
+        'Outward Supply',
+        'ITC',
+        'RCM',
+        'Valuation & Rate',
+        'Exports',
+        'Books & Cross-Checks',
+        'Interest & Procedure'
+      ];
+
+      const NODE_TYPES = {
+        concept: { label: 'Concept / Risk', color: '#f43f5e', badgeClass: 'bg-rose-500/15 text-rose-400 border-rose-500/30' },
+        law:     { label: 'Law / Rule',     color: '#38bdf8', badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30' },
+        books:   { label: 'Books / Returns',color: '#f59e0b', badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
+        industry:{ label: 'Industry',       color: '#10b981', badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
+        stub:    { label: 'Ghost Stub',     color: '#64748b', badgeClass: 'bg-slate-500/15 text-slate-400 border-slate-500/30 border-dashed' }
+      };
+
+      const LS_KEYS = {
+        DATA: 'gst_codex_nodes_v1',
+        CHECKS: 'gst_codex_checklist_v1',
+        GH: 'gst_codex_github_cfg_v1',
+        THEME: 'gst_codex_theme_v1'
+      };
+
+      const DEFAULT_CODEX = [
+        {
+          id: 'itc-management',
+          title: 'ITC Management (Master Hub)',
+          type: 'concept',
+          pillar: 'ITC',
+          summary: 'Central audit framework governing eligibility, availment, reconciliation, and reversal of Input Tax Credit under Sections 16 to 18 of the CGST Act.',
+          details: '### Core Audit Pillars of ITC\n- **Eligibility & Conditions (Sec 16):** Possession of tax invoice, receipt of goods/services, supplier tax payment, and GSTR-2B reflection (`Sec 16(2)(aa)`).\n- **Excess / Duplicate Claims:** Comparing GSTR-3B Table 4(A) against GSTR-2B auto-populated credit.\n- **Blocked Credits & Reversals:** Scrutinizing `Sec 17(5)` ineligible expenses, `Rule 37` 180-day unpaid creditors, and `Rule 42/43` common credit.',
+          books_to_check: ['Trial Balance: Input CGST/SGST/IGST Ledgers', 'Purchase Register vs. GSTR-2B Reconciliation', 'Electronic Credit Ledger'],
+          returns_impact: ['GSTR-2B', 'GSTR-3B Table 4', 'GSTR-9 Table 6 & 7'],
+          references: ['Sec 16 CGST Act', 'Sec 17 CGST Act', 'Rule 36(4) CGST Rules'],
+          interest_penalty: 'Sec 50(3) @ 18% p.a. only if wrongly availed AND utilized; Sec 73/74/74A penalty.',
+          audit_check: 'Reconcile total ITC availed in GSTR-3B Table 4(A) with GSTR-2B and Purchase Register; verify all ineligible and reversible credits are routed through Table 4(B).',
+          industries: ['All'],
+          links: ['itc-reversal', 'excess-itc-2b-vs-3b', 'sec-17-5-h']
+        },
+        {
+          id: 'itc-reversal',
+          title: 'ITC Reversal (Major Hub)',
+          type: 'concept',
+          pillar: 'ITC',
+          summary: 'Mandatory reversal of previously availed ITC triggered by non-business use, exempt supplies, damaged/lost/expired goods, unpaid creditors (>180 days), or supplier default.',
+          details: '### Key Triggers for ITC Reversal\n- **Permanent Reversal (Table 4(B)(1)):** Blocked credits under `Sec 17(5)`, exempt supply common credit (`Rule 42/43`), and non-business use (`Sec 16(1)`).\n- **Temporary / Reclaimable Reversal (Table 4(B)(2)):** Unpaid supplier invoices beyond 180 days (`Rule 37`) and supplier GSTR-3B non-filing (`Rule 37A`).',
+          books_to_check: ['P&L: Stock Written Off / Damaged Goods', 'Balance Sheet: Sundry Creditors Ageing', 'Exempt vs. Taxable Turnover Split'],
+          returns_impact: ['GSTR-3B Table 4(B)(1)', 'GSTR-3B Table 4(B)(2)', 'GSTR-9 Table 7'],
+          references: ['Sec 17(2) & 17(5)', 'Rule 37, 37A, 42, 43 CGST Rules'],
+          interest_penalty: '18% interest under Sec 50(3) & Rule 88B where credit balance fell below wrongly availed amount.',
+          audit_check: 'Verify whether permanent reversals (Sec 17(5), Rule 42/43) are correctly reported in GSTR-3B Table 4(B)(1) and not netted off against Table 4(A).',
+          industries: ['All'],
+          links: ['damaged-expired-goods', 'sec-17-5-h', 'rule-37-180-days', 'rule-42-43-common-credit', 'rule-37a-non-filer', 'sec-16-1-non-business']
+        },
+        {
+          id: 'excess-itc-2b-vs-3b',
+          title: 'Excess ITC Claimed (GSTR-2B vs 3B)',
+          type: 'concept',
+          pillar: 'ITC',
+          summary: 'ITC availed in GSTR-3B exceeding auto-populated GSTR-2B is disallowed under Sec 16(2)(aa) & Rule 36(4) and triggers automated DRC-01C intimations.',
+          details: '### Audit Verification Points\n- **Strict 2B Matching:** Post 01-Jan-2022, no provisional buffer exists; invoice must appear in `GSTR-2B`.\n- **Common Traps:** Duplicate availment across months, claiming IGST on Bill of Entry not reflected in ICEGATE/2B, or forgetting to reverse Credit Notes appearing in 2B.\n- **System Intimation:** Rule 88D (`Form DRC-01C`) flags excess claims automatically.',
+          books_to_check: ['Purchase Register ITC Column', 'GSTR-2B Monthly JSON/Excel', 'Supplier Credit Note Register'],
+          returns_impact: ['GSTR-2B', 'GSTR-3B Table 4(A)(5)', 'Form DRC-01C', 'GSTR-9 Table 8'],
+          references: ['Sec 16(2)(aa) CGST Act', 'Rule 36(4) & Rule 88D'],
+          interest_penalty: 'Sec 50(3) @ 18% if utilized; demand under Sec 73/74/74A if DRC-01C remains unexplained.',
+          audit_check: 'Run a 12-month GSTR-2B vs. GSTR-3B Table 4(A)(5) reconciliation; isolate excess claims, duplicate invoices, and unreversed supplier credit notes.',
+          industries: ['All'],
+          links: ['itc-management', 'sec-50-interest']
+        },
+        {
+          id: 'damaged-expired-goods',
+          title: 'Damaged, Lost, Stolen, or Expired Goods',
+          type: 'concept',
+          pillar: 'ITC',
+          summary: 'ITC must be reversed under Sec 17(5)(h) when goods are lost, stolen, destroyed, or written off. However, if expired goods are sold as scrap for consideration, outward GST applies on scrap value.',
+          details: '### Scenario Breakdown\n- **Destroyed / Written Off / Stolen:** Full ITC on inputs/finished goods must be reversed in `GSTR-3B Table 4(B)(1)`.\n- **Insurance Claim Received:** Receiving insurance compensation does **not** waive `Sec 17(5)(h)` reversal; insurance is a red flag that goods were lost/destroyed.\n- **Pharma Expired Goods (`Circular 72/46/2018-GST`):** Option A (Return as fresh supply) -> manufacturer destroys & reverses ITC on return invoice. Option B (Credit Note) -> if issued beyond Sec 34 time limit, commercial CN issued without GST adjustment, and manufacturer reverses ITC on inputs used.\n- **Sold as Scrap:** If damaged/expired goods are sold as scrap for value, it constitutes a taxable supply—pay GST on scrap value rather than full reversal (subject to genuine commercial scrap valuation).',
+          books_to_check: ['P&L: Stock Written Off / Inventory Loss', 'Balance Sheet: Provision for Obsolete Stock', 'Other Income: Insurance Claim Received', 'Quantitative Stock Register vs. Physical Verification'],
+          returns_impact: ['GSTR-3B Table 4(B)(1)', 'GSTR-9 Table 7E'],
+          references: ['Sec 17(5)(h) CGST Act', 'Circular 72/46/2018-GST'],
+          interest_penalty: 'Sec 50(3) @ 18% if ITC on written-off/destroyed stock was utilized; Sec 73/74/74A.',
+          audit_check: 'Compare P&L inventory write-offs, obsolete stock provisions, and insurance claims against GSTR-3B Table 4(B)(1) reversals; verify destruction certificates for expired stock.',
+          industries: ['Pharmaceuticals', 'FMCG', 'Manufacturing'],
+          links: ['itc-reversal', 'sec-17-5-h', 'sale-of-scrap', 'pnl-stock-writeoff', 'industry-pharma']
+        },
+        {
+          id: 'sale-of-scrap',
+          title: 'Sale of Scrap & Process Waste',
+          type: 'concept',
+          pillar: 'Outward Supply',
+          summary: 'Sale of manufacturing scrap, packing waste, or obsolete inventory is a taxable outward supply under Sec 7. Distinguish genuine scrap sales (outward GST) from total destruction (ITC reversal).',
+          details: '### Audit Scrutiny Angles\n- **Unreported Cash/Other Income:** Scrap sales are frequently parked in `P&L: Other Income` or netted off against `Cost of Materials Consumed`, causing omission from GSTR-1.\n- **HSN & Rate Check:** Metal scrap (HSN 7204/7404/7602) generally attracts 18% GST and may trigger RCM under Notification 06/2024-CT(R) when supplied by unregistered to registered persons.\n- **Process Loss vs. Scrap:** Normal invisible process loss requires no ITC reversal; recoverable scrap sold for value requires outward GST.',
+          books_to_check: ['P&L: Other Income — Scrap Sales', 'Cost of Materials Consumed (Credit entries)', 'Gate Pass / Weighbridge Register'],
+          returns_impact: ['GSTR-1 Table 4A / 7', 'GSTR-3B Table 3.1(a)', 'GSTR-9 Table 4'],
+          references: ['Sec 7(1)(a) CGST Act', 'Sec 15 Valuation', 'Sec 17(5)(h)'],
+          interest_penalty: 'Sec 50(1) @ 18% on unpaid outward GST on scrap; Sec 73/74/74A.',
+          audit_check: 'Scrutinize P&L Other Income and credit entries in Raw Material Consumption for scrap/waste realizations; verify outward GST discharge at applicable HSN rates.',
+          industries: ['Manufacturing', 'Pharmaceuticals', 'FMCG'],
+          links: ['damaged-expired-goods', 'pnl-other-income', 'industry-manufacturing']
+        },
+        {
+          id: 'sec-17-5-h',
+          title: 'Sec 17(5)(h) — Blocked Credit (Lost/Stolen/Samples)',
+          type: 'law',
+          pillar: 'ITC',
+          summary: 'Statutory bar denying ITC on goods lost, stolen, destroyed, written off, or disposed of by way of gift or free samples.',
+          details: '### Key Legal Nuances\n- **Free Samples & Gifts:** No ITC is available on inputs/finished goods distributed as physician samples, promotional gifts, or Diwali hampers (`Circular 92/11/2019-GST`).\n- **Buy One Get One (BOGO):** Not a free gift; two items supplied for a single price—ITC is **allowed**.\n- **Write-off vs. Write-down:** Full write-off in books triggers reversal; mere temporary NRV write-down (AS-2 / Ind AS 2) where goods are still held for sale should be verified carefully.',
+          books_to_check: ['P&L: Sales Promotion / Free Samples', 'P&L: Staff Welfare / Gifts', 'Inventory Write-off Ledger'],
+          returns_impact: ['GSTR-3B Table 4(B)(1)', 'GSTR-9 Table 7E'],
+          references: ['Sec 17(5)(h) CGST Act', 'Circular 92/11/2019-GST'],
+          interest_penalty: 'Sec 50(3) @ 18% on utilized blocked credit.',
+          audit_check: 'Inspect Sales Promotion, Advertisement, and Gift ledgers for free samples/promotional articles and confirm corresponding ITC reversal in GSTR-3B Table 4(B)(1).',
+          industries: ['Pharmaceuticals', 'FMCG', 'All'],
+          links: ['itc-reversal', 'damaged-expired-goods', 'industry-pharma']
+        },
+        {
+          id: 'rule-37-180-days',
+          title: 'Rule 37 — 180-Day Unpaid Creditors Reversal',
+          type: 'law',
+          pillar: 'ITC',
+          summary: 'If a recipient fails to pay the supplier (value + tax) within 180 days from the invoice date, proportionate ITC must be reversed along with Sec 50 interest.',
+          details: '### Practical Audit Rules\n- **Trigger:** Invoice date + 180 days expires without payment.\n- **Re-availment:** Once payment is subsequently made, the recipient can re-avail the reversed ITC in `GSTR-3B Table 4(A)(5)` & `4(D)(1)` with **no Sec 16(4) time limit**.\n- **Exceptions:** Does not apply to RCM supplies, Schedule I supplies without consideration, or retention money (if contractually due later, though department often disputes retention beyond 180 days).',
+          books_to_check: ['Balance Sheet: Sundry Creditors Ageing (>180 days)', 'Retention Money Payable Ledger', 'Disputed Vendor Payables'],
+          returns_impact: ['GSTR-3B Table 4(B)(2)', 'GSTR-3B Table 4(D)(1)', 'GSTR-9 Table 7A'],
+          references: ['Second Proviso to Sec 16(2)', 'Rule 37 CGST Rules'],
+          interest_penalty: 'Sec 50(3) @ 18% from date of availing credit till date of reversal (if utilized).',
+          audit_check: 'Obtain Sundry Creditors Ageing as on 31st March; filter GST-registered vendors unpaid >180 days from invoice date and verify Rule 37 ITC reversal.',
+          industries: ['All'],
+          links: ['itc-reversal', 'bs-creditors-ageing', 'sec-50-interest']
+        },
+        {
+          id: 'rule-42-43-common-credit',
+          title: 'Rule 42 & 43 — Common Credit Reversal',
+          type: 'law',
+          pillar: 'ITC',
+          summary: 'Proportionate reversal of common ITC on inputs/input services (Rule 42) and capital goods (Rule 43) used for both taxable and exempt supplies.',
+          details: '### High-Impact Audit Traps\n- **Hidden Exempt Supplies (`Sec 17(3)`):** Even a 100% taxable manufacturer can trigger Rule 42 if they have **Sale of Land/Completed Building** (stamp duty value) or **Sale of Securities/Mutual Funds** (1% of sale value).\n- **Interest Income Exemption:** For non-banking entities, interest on deposits/loans is excluded from the exempt turnover numerator under Explanation 1(b) to Rule 43, **except** for banks/NBFCs.\n- **Annual True-Up:** Monthly reversals must be re-computed annually before the September/October return (GSTR-3B) of the next FY.',
+          books_to_check: ['P&L: Exempt Revenue / Other Income', 'Capital Gains / Mutual Fund Redemption Statement', 'Sale of Immovable Property Deeds'],
+          returns_impact: ['GSTR-3B Table 4(B)(1)', 'GSTR-9 Table 7C & 7D'],
+          references: ['Sec 17(2) & 17(3) CGST Act', 'Rule 42 & Rule 43 CGST Rules'],
+          interest_penalty: '18% interest from 1st April of next FY if annual true-up reversal is delayed beyond due date.',
+          audit_check: 'Check P&L and Balance Sheet for exempt supplies, land/building sales, or security redemptions (1% value); verify monthly and annual true-up workings under Rule 42/43.',
+          industries: ['All'],
+          links: ['itc-reversal', 'pnl-other-income']
+        },
+        {
+          id: 'gstr1-vs-3b-short-payment',
+          title: 'GSTR-1 Declared > GSTR-3B Paid (Short Payment)',
+          type: 'concept',
+          pillar: 'Outward Supply',
+          summary: 'Where outward tax liability reported in GSTR-1 exceeds tax discharged in GSTR-3B, the difference is treated as self-assessed unpaid tax recoverable directly under Sec 75(12).',
+          details: '### Common Audit Causes\n- **Clerical / Amendment Gaps:** B2B invoice reported twice in GSTR-1 or Credit Note missed in GSTR-1 but adjusted in GSTR-3B.\n- **Cash Flow Suppression:** Deliberate under-reporting of Table 3.1(a) in GSTR-3B while passing full ITC to buyers via GSTR-1.\n- **System Action:** Triggers `Rule 88C` (`Form DRC-01B`) intimation requiring payment via DRC-03 or structured reply within 7 days.',
+          books_to_check: ['Sales Register (Taxable Value + Tax)', 'Credit Note Register', 'GSTR-1 vs. GSTR-3B Monthly Comparison'],
+          returns_impact: ['GSTR-1 Table 4/5/6/7/9', 'GSTR-3B Table 3.1(a)', 'Form DRC-01B', 'GSTR-9 Table 4 vs 9'],
+          references: ['Sec 75(12) Explanation', 'Rule 88C CGST Rules'],
+          interest_penalty: 'Sec 50(1) @ 18% on net cash liability; direct recovery under Sec 79 without SCN if unexplained.',
+          audit_check: 'Reconcile monthly and annual tax liability declared in GSTR-1 against GSTR-3B Table 3.1; quantify short-payment and verify DRC-03 discharge with Sec 50 interest.',
+          industries: ['All'],
+          links: ['sec-75-12-rule-88c', 'sec-50-interest', 'books-vs-returns-turnover']
+        },
+        {
+          id: 'books-vs-returns-turnover',
+          title: 'Books Turnover > GST Returns (Revenue Shortfall)',
+          type: 'concept',
+          pillar: 'Outward Supply',
+          summary: 'When total revenue in audited P&L / Trial Balance exceeds turnover declared in GSTR-1/3B/9, every rupee of variance must be reconciled to rule out tax evasion.',
+          details: '### Key Reconciling Items to Verify\n- **Unbilled Revenue:** Accrued revenue in books at year-end—verify whether Time of Supply (`Sec 13`) for services was already triggered.\n- **Advances for Services:** Taxable upon receipt (`Sec 13(2)`); often missed in GSTR-1 Table 11A.\n- **Financial Credit Notes:** Issued without GST; reduces P&L revenue but not GST turnover (or vice versa).\n- **Distinct Person / Branch Transfers:** Inter-state stock transfers appear in GSTR-1 but are eliminated in consolidated P&L.\n- **Other Income:** Scrap sales, recovery of expenses, and asset sales parked below the revenue line.',
+          books_to_check: ['Audited P&L: Revenue from Operations & Other Income', 'Trial Balance: Unbilled Revenue & Customer Advances', 'GSTR-9C Table 5 Reconciliation'],
+          returns_impact: ['GSTR-1 Table 4-11', 'GSTR-3B Table 3.1', 'GSTR-9 Table 4 & 5', 'GSTR-9C Table 5'],
+          references: ['Sec 7, Sec 12 & 13 Time of Supply', 'Sec 44 / GSTR-9C'],
+          interest_penalty: 'Sec 50(1) @ 18% + Sec 73/74/74A demand on unreconciled turnover shortfall.',
+          audit_check: 'Perform a complete P&L + Other Income vs. GSTR-9 Table 4/5 reconciliation; scrutinize unbilled revenue, service advances, and credit notes for unassessed GST.',
+          industries: ['All'],
+          links: ['gstr1-vs-3b-short-payment', 'form-26as-itr-recon', 'pnl-other-income']
+        },
+        {
+          id: 'sec-75-12-rule-88c',
+          title: 'Sec 75(12) & Rule 88C — Direct Recovery (DRC-01B)',
+          type: 'law',
+          pillar: 'Interest & Procedure',
+          summary: 'Empowers recovery of self-assessed tax declared in GSTR-1 but unpaid in GSTR-3B without issuing a Sec 73/74 Show Cause Notice, operationalized via Rule 88C (DRC-01B).',
+          details: '### Procedural Safeguards\n- **Explanation to Sec 75(12):** Explicitly defines "self-assessed tax" to include tax payable on outward supplies furnished in GSTR-1 but not included in GSTR-3B.\n- **Rule 88C Workflow:** Portal issues `Part A of DRC-01B`. Taxpayer has 7 days to pay via `DRC-03` or file valid reasons in `Part B` (e.g., clerical error amended in next month).\n- **Consequence of Default:** Blocks filing of subsequent period GSTR-1 (`Rule 59(6)(d)`) and initiates `Sec 79` recovery.',
+          books_to_check: ['GST Portal: Return Compliance / DRC-01B Notices', 'Electronic Liability Register'],
+          returns_impact: ['Form DRC-01B', 'Form DRC-03', 'GSTR-1 vs GSTR-3B'],
+          references: ['Sec 75(12) CGST Act', 'Rule 88C & Rule 59(6)(d)', 'Instruction 01/2022-GST'],
+          interest_penalty: 'Direct recovery under Sec 79 + Sec 50(1) interest; GSTR-1 filing blocked.',
+          audit_check: 'Check GST portal for pending DRC-01B intimations and verify whether GSTR-1 vs. 3B differences were settled via DRC-03 or validly explained.',
+          industries: ['All'],
+          links: ['gstr1-vs-3b-short-payment', 'sec-50-interest']
+        },
+        {
+          id: 'sec-50-interest',
+          title: 'Sec 50 & Rule 88B — Interest Calculation Rules',
+          type: 'law',
+          pillar: 'Interest & Procedure',
+          summary: '18% p.a. interest applies on delayed tax payment only on the net cash portion (Sec 50(1) proviso), and on wrongly availed ITC only when it is ALSO utilized (Sec 50(3)).',
+          details: '### Two Critical Provisos\n- **Delayed GSTR-3B (`Sec 50(1)` & `Rule 88B(1)`):** Interest @ 18% is calculated strictly on tax paid by debiting the **Electronic Cash Ledger** (except where proceedings under Sec 73/74 are initiated for that period).\n- **Wrongly Availed ITC (`Sec 50(3)` & `Rule 88B(3)`):** Interest @ 18% triggers **only if** the Electronic Credit Ledger balance falls below the wrongly availed ITC amount. Mere availment without utilization attracts **zero interest**.\n- **IGST Pool Benefit:** While checking utilization of wrongly availed CGST/SGST/IGST, aggregate balance across CGST + SGST + IGST is considered as per `Rule 88B(3)` explanation.',
+          books_to_check: ['Electronic Cash Ledger', 'Electronic Credit Ledger (Daily Minimum Balance)', 'GSTR-3B Filing Dates'],
+          returns_impact: ['GSTR-3B Table 5.1', 'Form DRC-03'],
+          references: ['Sec 50(1) & 50(3) CGST Act', 'Rule 88B CGST Rules'],
+          interest_penalty: '18% p.a. statutory interest (compensatory, mandatory on net cash delay / utilized wrong ITC).',
+          audit_check: 'Verify late GSTR-3B filings for 18% interest on net cash tax paid; for wrong ITC reversals, inspect daily Electronic Credit Ledger balance to confirm whether Sec 50(3) interest is attracted.',
+          industries: ['All'],
+          links: ['gstr1-vs-3b-short-payment', 'excess-itc-2b-vs-3b', 'rule-37-180-days']
+        },
+        {
+          id: 'rcm-import-of-services',
+          title: 'RCM on Import of Services (Foreign Vendors)',
+          type: 'concept',
+          pillar: 'RCM',
+          summary: 'Any service imported from outside India for business consideration is taxable under Reverse Charge (IGST) under Sec 5(3) of the IGST Act—a top audit finding in P&L scrutiny.',
+          details: '### Common Unpaid Foreign RCM Expenses\n- **Cloud, SaaS & Software Licenses:** AWS, Google Cloud, Zoom, Adobe, GitHub, Microsoft foreign billings.\n- **Professional & Technical Fees:** Overseas legal, engineering, testing, or management consultancy.\n- **Royalty & Brand Usage:** Payments to foreign parent/group entities (also check Schedule I import from related party even **without** consideration!).\n- **Foreign Commission / Marketing:** Overseas sales agents, Google/Meta ads billed from Ireland/Singapore.',
+          books_to_check: ['P&L: Foreign Travel / Software / Royalty / Consultancy', 'Financial Statements: Expenditure in Foreign Currency Note', 'Form 15CA / 15CB & Bank Remittance Advices'],
+          returns_impact: ['GSTR-3B Table 3.1(d)', 'GSTR-3B Table 4(A)(2)/(3)', 'GSTR-9 Table 4G'],
+          references: ['Sec 5(3) IGST Act', 'Notification 10/2017-IGST(R)', 'Schedule I Para 4 CGST Act'],
+          interest_penalty: 'Sec 50(1) @ 18% on unpaid IGST RCM (even if RCM ITC would have been revenue-neutral).',
+          audit_check: 'Cross-check Expenditure in Foreign Currency note and Form 15CA/CB filings against GSTR-3B Table 3.1(d) to detect unpaid IGST RCM on SaaS, royalty, and overseas consultancy.',
+          industries: ['IT & Exporters', 'Pharmaceuticals', 'Manufacturing', 'All'],
+          links: ['rcm-domestic-hotspots', 'industry-it-exporters', 'sec-50-interest']
+        },
+        {
+          id: 'rcm-domestic-hotspots',
+          title: 'Domestic RCM Hotspots (GTA, Legal, Directors)',
+          type: 'concept',
+          pillar: 'RCM',
+          summary: 'Mandatory Reverse Charge liabilities under Sec 9(3) on domestic expense ledgers: GTA freight, advocate/legal fees, non-executive director sitting fees, sponsorship, and security.',
+          details: '### High-Frequency Audit Checks\n- **GTA Freight (`5%` RCM):** Applies when GTA has not opted for Forward Charge (verify declaration on GTA invoice).\n- **Legal Services (`18%` RCM):** Payments to individual advocates, senior advocates, or partnership firms of advocates.\n- **Director Remuneration (`18%` RCM):** Sitting fees and commission to **Independent / Non-Executive Directors** (TDS u/s 194J) are under RCM; salary to Whole-time Directors (TDS u/s 192) is Schedule III exempt (`Circular 140/10/2020-GST`).\n- **Sponsorship & Security:** Sponsorship to any body corporate/firm; Security services from non-body corporate.\n- **RCM ITC Rule:** ITC on RCM can only be claimed **after** paying RCM tax in cash and issuing a self-invoice (`Sec 31(3)(f)`).',
+          books_to_check: ['P&L: Freight Inward/Outward', 'P&L: Legal & Professional Charges', 'P&L: Director Sitting Fees / Commission', 'P&L: Sponsorship & Security Expenses'],
+          returns_impact: ['GSTR-3B Table 3.1(d)', 'GSTR-3B Table 4(A)(3)', 'GSTR-9 Table 4G & 6C/6D'],
+          references: ['Sec 9(3) CGST Act', 'Notification 13/2017-CT(R)', 'Circular 140/10/2020-GST'],
+          interest_penalty: 'Sec 50(1) @ 18% on cash RCM default; Sec 122 penalty for non-issuance of self-invoice.',
+          audit_check: 'Scrutinize Freight, Legal, Director Sitting Fees, Sponsorship, and Security ledgers; verify RCM cash discharge in GSTR-3B Table 3.1(d) and ensure RCM ITC does not exceed RCM paid.',
+          industries: ['Manufacturing', 'Pharmaceuticals', 'All'],
+          links: ['rcm-import-of-services', 'bs-creditors-ageing', 'industry-manufacturing']
+        },
+        {
+          id: 'valuation-related-party-discounts',
+          title: 'Valuation, Post-Supply Discounts & Related Parties',
+          type: 'concept',
+          pillar: 'Valuation & Rate',
+          summary: 'Audit checks on Sec 15(3) post-supply discounts (requiring pre-agreement + buyer ITC reversal), Rule 28 related-party/distinct-person valuation, and composite vs. mixed supply rates.',
+          details: '### Core Valuation Traps\n- **Post-Supply Discounts (`Sec 15(3)(b)`):** GST Credit Note is valid **only** if (1) discount is established in an agreement at/before supply, (2) linked to specific invoices, and (3) recipient reverses proportionate ITC (`Circular 212/6/2024-GST` CA/CMA certificate mechanism).\n- **Related Party / Distinct Person (`Rule 28`):** Open Market Value applies; however, if recipient is eligible for **full ITC**, invoice value is deemed OMV (Second Proviso to Rule 28).\n- **Composite vs. Mixed Supply (`Sec 8`):** Bundling taxable + exempt or 5% + 18% items artificially as a single package risks the highest rate (Mixed Supply).',
+          books_to_check: ['Credit Note Register & Dealer Agreements', 'Related Party Disclosures (AS-18 / Ind AS 24)', 'Sales Invoices for Bundled Offers'],
+          returns_impact: ['GSTR-1 Table 9B (CDNR)', 'GSTR-3B Table 3.1(a)'],
+          references: ['Sec 15(3) CGST Act', 'Rule 28 CGST Rules', 'Circular 212/6/2024-GST', 'Sec 8 CGST Act'],
+          interest_penalty: 'Demand of short-paid GST on invalid GST Credit Notes + Sec 50(1) @ 18%.',
+          audit_check: 'Review GST Credit Notes issued for volume/post-supply discounts; verify prior dealer agreements and recipient ITC reversal proof under Sec 15(3)(b).',
+          industries: ['FMCG', 'Pharmaceuticals', 'Manufacturing', 'All'],
+          links: ['books-vs-returns-turnover', 'circular-178-liquidated-damages']
+        },
+        {
+          id: 'fixed-asset-disposal-sec-18-6',
+          title: 'Fixed Asset / Capital Goods Disposal (Sec 18(6))',
+          type: 'concept',
+          pillar: 'Books & Cross-Checks',
+          summary: 'On sale of capital goods/plant & machinery on which ITC was availed, taxpayer must pay the HIGHER of: (a) GST on transaction value, or (b) ITC reduced by 5% per quarter.',
+          details: '### Audit Verification Steps\n- **Hidden in Balance Sheet:** Sale of old machinery, vehicles, or office equipment rarely hits the Sales Register; it appears as a **Deletion in the Fixed Asset Schedule** and **Profit/Loss on Sale of Assets** in P&L.\n- **Formula (`Rule 40(2)` / `Rule 44(6)`):** Reduce original ITC by `5% per quarter or part thereof` from invoice date to disposal date. Compare with GST on sale value—pay whichever is **higher**.\n- **Used Motor Vehicles:** If ITC was **not** availed on a car, GST applies only on the positive margin (`Notification 8/2018-CT(R)`).',
+          books_to_check: ['Balance Sheet: Fixed Asset Schedule (Deletions)', 'P&L: Profit / Loss on Sale of Fixed Assets', 'Original Capital Goods Purchase Invoice'],
+          returns_impact: ['GSTR-1 Table 4A / 7', 'GSTR-3B Table 3.1(a)'],
+          references: ['Sec 18(6) CGST Act', 'Rule 40(2) & Rule 44(6)', 'Notification 8/2018-CT(R)'],
+          interest_penalty: 'Sec 50(1) @ 18% on differential tax shortfall + Sec 73/74/74A.',
+          audit_check: 'Inspect Fixed Asset Schedule deletions and Profit/Loss on sale of assets; verify Sec 18(6) working (higher of transaction value GST or ITC less 5% per quarter).',
+          industries: ['Manufacturing', 'Pharmaceuticals', 'All'],
+          links: ['pnl-other-income', 'industry-manufacturing']
+        },
+        {
+          id: 'export-realization-rule-96a',
+          title: 'Export Realization Timelines & LUT (Rule 96A)',
+          type: 'concept',
+          pillar: 'Exports',
+          summary: 'Zero-rated exports under LUT require goods to be exported within 3 months and foreign exchange for services to be realized (FIRC/BRC) within 1 year, failing which IGST + interest becomes payable.',
+          details: '### Export Audit Hotspots\n- **FIRC / e-BRC Verification:** For export of services (`Sec 2(6)` IGST Act), receipt in convertible foreign exchange (or permitted INR) within 1 year (or RBI-extended period) is mandatory.\n- **Rule 96A Default:** If unrealized beyond 1 year + 15 days, taxpayer must pay IGST + 18% interest.\n- **Intermediary Trap (`Sec 13(8)(b)`):** Commission/facilitation agents arranging supply between two parties do **not** qualify as export of services—taxable at 18% CGST+SGST (`Circular 159/15/2021-GST`).',
+          books_to_check: ['Export Debtors Ageing (>1 Year)', 'FIRC / e-BRC Register', 'Shipping Bills & ICEGATE Log', 'Master Service Agreements (MSA)'],
+          returns_impact: ['GSTR-1 Table 6A', 'GSTR-3B Table 3.1(b)', 'Form RFD-01'],
+          references: ['Sec 16 IGST Act', 'Rule 96A CGST Rules', 'Sec 2(6) & Sec 13(8)(b) IGST Act'],
+          interest_penalty: '18% IGST + Sec 50(1) interest from invoice date upon Rule 96A breach.',
+          audit_check: 'Match Export of Services invoices in GSTR-1 Table 6A against FIRC/e-BRC realization dates; flag invoices unrealized >1 year under Rule 96A and review MSAs for intermediary risk.',
+          industries: ['IT & Exporters', 'Pharmaceuticals', 'Manufacturing'],
+          links: ['industry-it-exporters', 'sec-50-interest']
+        },
+        {
+          id: 'pnl-other-income',
+          title: 'P&L: Other Income (Ledger Scrutiny Hub)',
+          type: 'books',
+          pillar: 'Books & Cross-Checks',
+          summary: 'The single highest-yield ledger in a GST audit. Other Income routinely conceals taxable Scrap Sales, Fixed Asset Sales, Insurance Claims, Liquidated Damages, and Commission.',
+          details: '### Line-by-Line Other Income Checklist\n- **Sale of Scrap / Packing Material:** Outward GST payable.\n- **Profit on Sale of Fixed Assets:** Triggers `Sec 18(6)` check on gross sale proceeds (not just profit).\n- **Insurance Claim Received:** Signals lost/damaged stock -> verify `Sec 17(5)(h)` ITC reversal.\n- **Notice Pay / Liquidated Damages:** Check `Circular 178/10/2022-GST` (mere breach compensation not taxable, but tolerating an act/non-compete is taxable).\n- **Interest / Dividend / Duty Drawback:** Exempt / Non-GST—check `Rule 42` impact where applicable.',
+          books_to_check: ['Audited P&L Schedule: Other Income', 'Trial Balance: All Miscellaneous Income Ledgers'],
+          returns_impact: ['GSTR-1 Table 4/7', 'GSTR-3B Table 3.1(a)/(c)', 'GSTR-9C Table 5'],
+          references: ['Sec 7 & Sec 15 CGST Act', 'Sec 18(6)', 'Circular 178/10/2022-GST'],
+          interest_penalty: 'Sec 50(1) @ 18% on unreported taxable Other Income.',
+          audit_check: 'Obtain complete ledger breakup of P&L Other Income; classify every line item into Taxable, Exempt, Non-GST, or ITC Reversal trigger and trace to GSTR-1/3B.',
+          industries: ['All'],
+          links: ['sale-of-scrap', 'fixed-asset-disposal-sec-18-6', 'books-vs-returns-turnover', 'circular-178-liquidated-damages']
+        },
+        {
+          id: 'pnl-stock-writeoff',
+          title: 'P&L: Stock Write-Off & Insurance Claims',
+          type: 'books',
+          pillar: 'Books & Cross-Checks',
+          summary: 'Accounting entries for inventory write-offs, obsolete stock provisions, physical shortages, and insurance recoveries directly signal mandatory ITC reversal under Sec 17(5)(h).',
+          details: '### What to Pull from Books\n- **Inventory Write-off / Expiry Loss:** Direct debit in P&L or adjustment in Closing Stock valuation.\n- **Quantitative Stock Reconciliation:** Compare `Opening + Purchases - Sales` vs. `Closing Stock` in Tax Audit Report (Form 3CD Clause 35) to spot abnormal shortages.\n- **Insurance Salvage:** If insurer takes damaged goods as salvage, verify valuation and GST/ITC treatment.',
+          books_to_check: ['P&L: Inventory Written Off / Damaged Stock', 'Form 3CD Clause 35 (Quantitative Details)', 'Insurance Claim Settlement Letters'],
+          returns_impact: ['GSTR-3B Table 4(B)(1)', 'GSTR-9 Table 7E'],
+          references: ['Sec 17(5)(h) CGST Act', 'Circular 72/46/2018-GST'],
+          interest_penalty: 'Sec 50(3) @ 18% on utilized ITC attributable to written-off stock.',
+          audit_check: 'Examine Form 3CD Clause 35 quantitative stock shortages, P&L stock write-offs, and insurance claim ledgers; cross-verify proportionate ITC reversal in GSTR-3B Table 4(B)(1).',
+          industries: ['Pharmaceuticals', 'FMCG', 'Manufacturing'],
+          links: ['damaged-expired-goods', 'sec-17-5-h', 'industry-pharma']
+        },
+        {
+          id: 'bs-creditors-ageing',
+          title: 'Balance Sheet: Sundry Creditors Ageing',
+          type: 'books',
+          pillar: 'Books & Cross-Checks',
+          summary: 'Ageing analysis of Trade Payables (>180 days) uncovers Rule 37 ITC reversals as well as unpaid RCM liabilities on domestic and foreign service providers.',
+          details: '### Dual Audit Utility\n- **Rule 37 Check:** Filter domestic GST-registered creditors unpaid >180 days from invoice date (exclude RCM vendors and non-GST vendors).\n- **RCM Time of Supply (`Sec 13(3)`):** For RCM services, Time of Supply is **earliest** of payment date or **60 days from supplier invoice date**. Long-standing foreign/GTA/legal creditors often mean RCM was due months ago!',
+          books_to_check: ['Balance Sheet: Trade Payables Ageing (MSME & Others)', 'Foreign Vendor Payable Sub-ledger'],
+          returns_impact: ['GSTR-3B Table 4(B)(2)', 'GSTR-3B Table 3.1(d)'],
+          references: ['Rule 37 CGST Rules', 'Sec 13(3) Time of Supply for RCM'],
+          interest_penalty: 'Sec 50(3) @ 18% on Rule 37 delay; Sec 50(1) @ 18% on belated RCM payment.',
+          audit_check: 'Review Sundry Creditors Ageing (>60 days for RCM vendors under Sec 13(3); >180 days for regular GST vendors under Rule 37) and verify timely tax/ITC action.',
+          industries: ['All'],
+          links: ['rule-37-180-days', 'rcm-domestic-hotspots']
+        },
+        {
+          id: 'form-26as-itr-recon',
+          title: 'Form 26AS / AIS / ITR vs. GST Turnover',
+          type: 'books',
+          pillar: 'Books & Cross-Checks',
+          summary: 'Cross-statute reconciliation comparing Income Tax Form 26AS / AIS receipts and ITR gross turnover against GSTR-1 & GSTR-9 to catch unrecorded services and advances.',
+          details: '### Why 26AS > GSTR-1 Happens\n- **TDS on Advances (Sec 194C/194J):** Customer deducted TDS on advance payment—GST was also payable on service advance (`Sec 13(2)`), often missed in GSTR-1.\n- **Multi-State GSTINs:** Form 26AS is PAN-based; aggregate all state GSTINs under the same PAN before comparing.\n- **Reimbursements / Pure Agent:** Amounts included in 26AS where taxpayer claims Pure Agent exclusion (`Rule 33`)—verify strict Rule 33 conditions.',
+          books_to_check: ['Income Tax Form 26AS & AIS', 'ITR-6 / ITR-3 Profit & Loss', 'PAN-wide GSTR-9 Summary'],
+          returns_impact: ['GSTR-1', 'GSTR-9 Table 4 & 5', 'GSTR-9C Table 5'],
+          references: ['Sec 13(2) CGST Act', 'Rule 33 Pure Agent'],
+          interest_penalty: 'Sec 50(1) @ 18% + Sec 73/74/74A on unexplained 26AS excess receipts.',
+          audit_check: 'Reconcile PAN-level Form 26AS / AIS receipts (194C, 194J, 194I, 194H) against aggregated GSTR-9 turnover across all GSTINs; investigate advances and unbilled receipts.',
+          industries: ['All'],
+          links: ['books-vs-returns-turnover', 'rcm-import-of-services']
+        },
+        {
+          id: 'industry-pharma',
+          title: 'Industry: Pharmaceuticals & Healthcare',
+          type: 'industry',
+          pillar: 'ITC',
+          summary: 'High-risk GST audit areas for Pharma: expired drug returns & destruction (Circular 72/46/2018), physician free samples (Sec 17(5)(h)), R&D clinical trial inputs, and doctor sponsorships.',
+          details: '### Pharma Sector Audit Focus\n- **Expired Medicines:** Verify whether returns follow Option A (fresh supply) or Option B (Credit Note) under `Circular 72/46/2018-GST` and confirm ITC reversal upon destruction.\n- **Physician Samples:** Strictly blocked under `Sec 17(5)(h)`.\n- **Doctor Conferences / Sponsorships:** Check RCM on sponsorship and blocked credit on food/beverages/travel (`Sec 17(5)(b)`).',
+          books_to_check: ['Expiry & Breakage Ledger', 'Physician Sample Distribution Register', 'Destruction Certificates (FDA/Pollution Board)'],
+          returns_impact: ['GSTR-3B Table 4(B)(1)', 'GSTR-1 Table 9B'],
+          references: ['Circular 72/46/2018-GST', 'Sec 17(5)(h)', 'Sec 17(5)(b)'],
+          interest_penalty: 'Sec 50(3) @ 18% on unreversed ITC for expired/destroyed stock and free samples.',
+          audit_check: 'Audit Pharma expiry returns, destruction certificates, and physician sample ledgers for strict compliance with Circular 72/46/2018-GST and Sec 17(5)(h).',
+          industries: ['Pharmaceuticals'],
+          links: ['damaged-expired-goods', 'sec-17-5-h', 'pnl-stock-writeoff']
+        },
+        {
+          id: 'industry-manufacturing',
+          title: 'Industry: Manufacturing & Auto',
+          type: 'industry',
+          pillar: 'Outward Supply',
+          summary: 'Core manufacturing audit hotspots: process scrap & by-product sales, job-work return timelines (Sec 143 — 1 yr inputs / 3 yrs capital goods), fixed asset disposals, and GTA RCM.',
+          details: '### Manufacturing Audit Focus\n- **Scrap & By-Products:** Reconcile input-output ratio and weighbridge records with `P&L: Scrap Sales`.\n- **Job Work (`Sec 143` & `ITC-04`):** Inputs not returned within 1 year (capital goods: 3 years) are deemed supplied on the original dispatch date with 18% interest.\n- **GTA & Security RCM:** Heavy inward/outward freight requires invoice-level GTA Forward vs. Reverse Charge verification.',
+          books_to_check: ['Form ITC-04 Job Work Register', 'Scrap Weighbridge & Gate Pass Log', 'Fixed Asset Deletions & Freight Ledgers'],
+          returns_impact: ['Form ITC-04', 'GSTR-1', 'GSTR-3B Table 3.1(a) & 3.1(d)'],
+          references: ['Sec 143 CGST Act', 'Sec 18(6)', 'Notification 13/2017-CT(R)'],
+          interest_penalty: '18% interest from original dispatch date on overdue Sec 143 job-work goods.',
+          audit_check: 'Verify ITC-04 job-work ageing (>1 yr / >3 yrs), scrap sales reporting, Sec 18(6) machinery disposals, and GTA RCM compliance.',
+          industries: ['Manufacturing'],
+          links: ['sale-of-scrap', 'fixed-asset-disposal-sec-18-6', 'rcm-domestic-hotspots']
+        },
+        {
+          id: 'industry-it-exporters',
+          title: 'Industry: IT / SaaS & Service Exporters',
+          type: 'industry',
+          pillar: 'Exports',
+          summary: 'Key audit checks for IT/SaaS exporters: FIRC/e-BRC realization within 1 year (Rule 96A), RCM on foreign cloud/SaaS subscriptions, intermediary service disputes, and Rule 89(4) refund anomalies.',
+          details: '### IT & Exporters Audit Focus\n- **Foreign Cloud & SaaS RCM:** AWS, Azure, GitHub, Figma, and overseas marketing spend must be discharged under IGST RCM.\n- **FIRC / e-BRC Tracking:** Realization beyond 1 year triggers `Rule 96A` IGST liability.\n- **Refund Formula (`Rule 89(4)`):** Verify that ineligible ITC (e.g., employee cab/catering under `Sec 17(5)(b)`) is excluded from Net ITC in refund claims.',
+          books_to_check: ['Export Debtors & FIRC Register', 'Foreign Software / Cloud Expense Ledgers', 'Form RFD-01 Refund Workings'],
+          returns_impact: ['GSTR-1 Table 6A', 'GSTR-3B Table 3.1(b) & 3.1(d)', 'Form RFD-01'],
+          references: ['Rule 96A CGST Rules', 'Sec 5(3) IGST Act', 'Rule 89(4) CGST Rules'],
+          interest_penalty: '18% IGST + interest on unrealized exports (Rule 96A) and unpaid foreign SaaS RCM.',
+          audit_check: 'Audit foreign cloud/SaaS ledgers for IGST RCM, match export invoices with FIRCs within 1 year, and verify Rule 89(4) Net ITC exclusions.',
+          industries: ['IT & Exporters'],
+          links: ['export-realization-rule-96a', 'rcm-import-of-services']
+        }
+      ];
+
+      /* -----------------------------------------------------------------
+         2. APPLICATION STATE
+         ----------------------------------------------------------------- */
+      const state = {
+        nodes: [],
+        sourceStatus: 'starter', // 'github' | 'local' | 'starter'
+        activeView: 'graph',     // 'graph' | 'cards' | 'checklist'
+        selectedNodeId: null,
+        selectedIsStub: false,
+        // Graph Filters
+        graphPillar: 'ALL',
+        graphTypes: { concept: true, law: true, books: true, industry: true, stub: true },
+        // Cards Filters
+        cardsSearch: '',
+        cardsPillar: 'ALL',
+        cardsType: 'all',
+        cardsIndustry: 'ALL',
+        // Checklist Filters & State
+        checkPillar: 'ALL',
+        checkIndustry: 'ALL',
+        checkedMap: {},
+        // Command Palette
+        cmdIndex: 0,
+        cmdMatches: [],
+        // Editor state
+        editingNodeId: null,
+        edSelectedLinks: new Set(),
+        // GitHub Config
+        ghConfig: { owner: '', repo: '', branch: 'main', path: 'codex.json', pat: '' },
+        // D3 references
+        simulation: null,
+        svg: null,
+        zoomBehavior: null,
+        gRoot: null,
+        d3Nodes: [],
+        d3Links: []
+      };
+
+      /* -----------------------------------------------------------------
+         3. UTILITIES (Toast, Clipboard, Slugify, Safe Markdown, Base64)
+         ----------------------------------------------------------------- */
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = {
+          success: 'bg-emerald-600 text-white border-emerald-400/40',
+          error:   'bg-rose-600 text-white border-rose-400/40',
+          info:    'bg-slate-800 text-slate-100 border-slate-600/60'
+        };
+        el.className = `pointer-events-auto px-4 py-2.5 rounded-lg border shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      }
+
+      function copyToClipboard(text, successMsg = 'Copied to clipboard!') {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg, 'success');
+        } catch (err) {
+          showToast('Failed to copy text.', 'error');
+        }
+      }
+
+      function slugify(str) {
+        return String(str || '')
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderMarkdown(md) {
+        if (!md) return '';
+        const lines = escapeHtml(md).split('\n');
+        let html = '';
+        let inList = false;
+
+        const formatInline = (text) =>
+          text
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) {
+            if (inList) { html += '</ul>'; inList = false; }
+            continue;
+          }
+          if (line.startsWith('### ')) {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += `<h3>${formatInline(line.slice(4))}</h3>`;
+          } else if (line.startsWith('## ')) {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += `<h3>${formatInline(line.slice(3))}</h3>`;
+          } else if (line.startsWith('- ') || line.startsWith('* ')) {
+            if (!inList) { html += '<ul>'; inList = true; }
+            html += `<li>${formatInline(line.slice(2))}</li>`;
+          } else {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += `<p>${formatInline(line)}</p>`;
+          }
+        }
+        if (inList) html += '</ul>';
+        return html;
+      }
+
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        bytes.forEach((b) => (binary += String.fromCharCode(b)));
+        return btoa(binary);
+      }
+
+      function base64ToUtf8(b64) {
+        const binary = atob(b64.replace(/\s/g, ''));
+        const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+      }
+
+      /* -----------------------------------------------------------------
+         4. GRAPH DATA COMPUTATION (Bidirectional Links + Auto-Stubs)
+         ----------------------------------------------------------------- */
+      function buildGraphModel() {
+        const nodeMap = new Map();
+        state.nodes.forEach((n) => nodeMap.set(n.id, n));
+
+        const stubMap = new Map(); // stubId -> { id, title, type:'stub', pillar:'Stub', referencedBy: [] }
+        const edgeSet = new Set();
+        const edges = [];
+
+        state.nodes.forEach((n) => {
+          const links = Array.isArray(n.links) ? n.links : [];
+          links.forEach((targetId) => {
+            if (!targetId || targetId === n.id) return;
+            if (!nodeMap.has(targetId)) {
+              if (!stubMap.has(targetId)) {
+                stubMap.set(targetId, {
+                  id: targetId,
+                  title: targetId.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+                  type: 'stub',
+                  pillar: n.pillar || 'ITC',
+                  isStub: true,
+                  referencedBy: []
+                });
+              }
+              stubMap.get(targetId).referencedBy.push(n.id);
+            }
+            const key = [n.id, targetId].sort().join('::');
+            if (!edgeSet.has(key)) {
+              edgeSet.add(key);
+              edges.push({ source: n.id, target: targetId });
+            }
+          });
+        });
+
+        const allNodes = [
+          ...state.nodes.map((n) => ({ ...n, isStub: false })),
+          ...Array.from(stubMap.values())
+        ];
+
+        // Compute degree (connection count)
+        const degreeMap = new Map();
+        allNodes.forEach((n) => degreeMap.set(n.id, 0));
+        edges.forEach((e) => {
+          degreeMap.set(e.source, (degreeMap.get(e.source) || 0) + 1);
+          degreeMap.set(e.target, (degreeMap.get(e.target) || 0) + 1);
+        });
+        allNodes.forEach((n) => (n.degree = degreeMap.get(n.id) || 0));
+
+        return { allNodes, edges, nodeMap, stubMap };
+      }
+
+      function getConnectedIds(nodeId) {
+        const connected = new Set();
+        state.nodes.forEach((n) => {
+          const links = Array.isArray(n.links) ? n.links : [];
+          if (n.id === nodeId) {
+            links.forEach((t) => { if (t && t !== nodeId) connected.add(t); });
+          } else if (links.includes(nodeId)) {
+            connected.add(n.id);
+          }
+        });
+        return Array.from(connected);
+      }
+
+      function getAllIndustries() {
+        const set = new Set();
+        state.nodes.forEach((n) => {
+          (n.industries || []).forEach((ind) => {
+            if (ind && ind !== 'All') set.add(ind);
+          });
+        });
+        return Array.from(set).sort();
+      }
+
+      /* -----------------------------------------------------------------
+         5. PERSISTENCE & INITIALIZATION
+         ----------------------------------------------------------------- */
+      function saveLocalNodes() {
+        try {
+          localStorage.setItem(LS_KEYS.DATA, JSON.stringify(state.nodes));
+          if (state.sourceStatus !== 'github') state.sourceStatus = 'local';
+          updateHeaderBadges();
+        } catch (e) {
+          showToast('Local storage quota exceeded.', 'error');
+        }
+      }
+
+      function saveChecks() {
+        try { localStorage.setItem(LS_KEYS.CHECKS, JSON.stringify(state.checkedMap)); } catch (e) {}
+      }
+
+      function loadGhConfig() {
+        try {
+          const raw = localStorage.getItem(LS_KEYS.GH);
+          if (raw) state.ghConfig = { ...state.ghConfig, ...JSON.parse(raw) };
+        } catch (e) {}
+        updateGithubDot();
+      }
+
+      function saveGhConfigFromInputs() {
+        state.ghConfig = {
+          owner: document.getElementById('gh-owner').value.trim(),
+          repo: document.getElementById('gh-repo').value.trim(),
+          branch: document.getElementById('gh-branch').value.trim() || 'main',
+          path: document.getElementById('gh-path').value.trim() || 'codex.json',
+          pat: document.getElementById('gh-pat').value.trim()
+        };
+        try { localStorage.setItem(LS_KEYS.GH, JSON.stringify(state.ghConfig)); } catch (e) {}
+        updateGithubDot();
+      }
+
+      function updateGithubDot() {
+        const dot = document.getElementById('github-dot');
+        const configured = state.ghConfig.owner && state.ghConfig.repo && state.ghConfig.pat;
+        dot.className = `absolute top-1 right-1 w-2 h-2 rounded-full ring-2 ring-[var(--bg-surface)] ${configured ? 'bg-emerald-500' : 'bg-slate-500'}`;
+      }
+
+      function updateHeaderBadges() {
+        const { edges } = buildGraphModel();
+        document.getElementById('header-stats-badge').textContent = `${state.nodes.length} nodes · ${edges.length} links`;
+        const badge = document.getElementById('source-status-badge');
+        const map = {
+          github:  { dot: 'bg-emerald-400', label: 'GitHub Live' },
+          local:   { dot: 'bg-sky-400',     label: 'Local Draft' },
+          starter: { dot: 'bg-amber-400',   label: 'Starter Codex' }
+        };
+        const info = map[state.sourceStatus] || map.starter;
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${info.dot}"></span>${info.label}`;
+      }
+
+      async function initData() {
+        loadGhConfig();
+        try {
+          const savedChecks = localStorage.getItem(LS_KEYS.CHECKS);
+          if (savedChecks) state.checkedMap = JSON.parse(savedChecks);
+        } catch (e) {}
+
+        // 1. Try fetching ./codex.json (GitHub Pages live file)
+        let fetchedNodes = null;
+        try {
+          const res = await fetch('./codex.json?v=' + Date.now());
+          if (res.ok) {
+            const json = await res.json();
+            const arr = Array.isArray(json) ? json : (Array.isArray(json.nodes) ? json.nodes : null);
+            if (arr && arr.length > 0) fetchedNodes = arr;
+          }
+        } catch (e) {
+          // Running standalone / local file — ignore fetch error
+        }
+
+        if (fetchedNodes) {
+          state.nodes = fetchedNodes;
+          state.sourceStatus = 'github';
+        } else {
+          // 2. Fallback to localStorage or DEFAULT_CODEX
+          try {
+            const localRaw = localStorage.getItem(LS_KEYS.DATA);
+            if (localRaw) {
+              const parsed = JSON.parse(localRaw);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                state.nodes = parsed;
+                state.sourceStatus = 'local';
+              }
+            }
+          } catch (e) {}
+          if (state.nodes.length === 0) {
+            state.nodes = JSON.parse(JSON.stringify(DEFAULT_CODEX));
+            state.sourceStatus = 'starter';
+          }
+        }
+
+        populateStaticSelects();
+        updateHeaderBadges();
+        renderAll();
+      }
+
+      function populateStaticSelects() {
+        const pillarOpts = `<option value="ALL">All Pillars</option>` + PILLARS.map((p) => `<option value="${p}">${p}</option>`).join('');
+        document.getElementById('cards-filter-pillar').innerHTML = pillarOpts;
+        document.getElementById('check-filter-pillar').innerHTML = pillarOpts;
+        document.getElementById('ed-pillar').innerHTML = PILLARS.map((p) => `<option value="${p}">${p}</option>`).join('');
+        refreshIndustrySelects();
+      }
+
+      function refreshIndustrySelects() {
+        const inds = getAllIndustries();
+        const opts = `<option value="ALL">All Industries</option>` + inds.map((i) => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join('');
+        const cSel = document.getElementById('cards-filter-industry');
+        const chSel = document.getElementById('check-filter-industry');
+        cSel.innerHTML = opts;
+        chSel.innerHTML = opts;
+        cSel.value = inds.includes(state.cardsIndustry) ? state.cardsIndustry : 'ALL';
+        chSel.value = inds.includes(state.checkIndustry) ? state.checkIndustry : 'ALL';
+      }
+
+      /* -----------------------------------------------------------------
+         6. VIEW SWITCHING & MASTER RENDER
+         ----------------------------------------------------------------- */
+      function switchView(viewName) {
+        state.activeView = viewName;
+        ['graph', 'cards', 'checklist'].forEach((v) => {
+          const sec = document.getElementById(`view-${v}`);
+          if (v === viewName) {
+            sec.classList.remove('hidden');
+            sec.classList.add('flex');
+          } else {
+            sec.classList.add('hidden');
+            sec.classList.remove('flex');
+          }
+        });
+        document.querySelectorAll('.view-tab').forEach((btn) => {
+          const active = btn.dataset.view === viewName;
+          btn.className = `view-tab px-2.5 sm:px-3.5 py-1 rounded-md text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5 ${
+            active ? 'bg-indigo-600 text-white shadow-sm' : 't-text-sec hover:text-[var(--text-primary)]'
+          }`;
+        });
+
+        if (viewName === 'graph') {
+          setTimeout(() => renderGraph(false), 30);
+        } else if (viewName === 'cards') {
+          renderCards();
+        } else if (viewName === 'checklist') {
+          renderChecklist();
+        }
+      }
+
+      function renderAll() {
+        updateHeaderBadges();
+        refreshIndustrySelects();
+        renderGraphFilters();
+        if (state.activeView === 'graph') renderGraph(true);
+        if (state.activeView === 'cards') renderCards();
+        if (state.activeView === 'checklist') renderChecklist();
+        if (state.selectedNodeId) openInspector(state.selectedNodeId);
+      }
+
+      /* -----------------------------------------------------------------
+         7. VIEW 1: INTERACTIVE D3 FORCE-DIRECTED GRAPH
+         ----------------------------------------------------------------- */
+      function renderGraphFilters() {
+        // Pillar pills with counts
+        const counts = { ALL: state.nodes.length };
+        PILLARS.forEach((p) => (counts[p] = 0));
+        state.nodes.forEach((n) => { if (counts[n.pillar] !== undefined) counts[n.pillar]++; });
+
+        const pillContainer = document.getElementById('graph-pillar-pills');
+        const allItems = [{ id: 'ALL', label: 'All Pillars' }, ...PILLARS.map((p) => ({ id: p, label: p }))];
+        pillContainer.innerHTML = allItems.map((item) => {
+          const active = state.graphPillar === item.id;
+          return `<button data-gpillar="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap border transition-colors ${
+            active
+              ? 'bg-indigo-600 border-indigo-500 text-white'
+              : 't-elevated t-border t-text-sec t-hover'
+          }">${escapeHtml(item.label)} <span class="opacity-70 font-mono ml-0.5">${counts[item.id] ?? 0}</span></button>`;
+        }).join('');
+
+        pillContainer.querySelectorAll('button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.graphPillar = btn.dataset.gpillar;
+            renderGraphFilters();
+            renderGraph(true);
+          });
+        });
+
+        // Node Type toggle chips
+        const typeContainer = document.getElementById('graph-type-toggles');
+        typeContainer.innerHTML = Object.entries(NODE_TYPES).map(([key, meta]) => {
+          const on = state.graphTypes[key];
+          return `<button data-gtype="${key}" class="px-2 py-1 rounded-md text-[11px] font-medium border flex items-center gap-1.5 whitespace-nowrap transition-all ${
+            on ? 't-elevated t-border t-text' : 'opacity-40 t-surface t-border t-text-muted'
+          }"><span class="w-2 h-2 rounded-full" style="background:${meta.color}"></span>${meta.label.split(' ')[0]}</button>`;
+        }).join('');
+
+        typeContainer.querySelectorAll('button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const t = btn.dataset.gtype;
+            state.graphTypes[t] = !state.graphTypes[t];
+            renderGraphFilters();
+            renderGraph(true);
+          });
+        });
+      }
+
+      function renderGraph(restartPhysics = true) {
+        const container = document.getElementById('graph-container');
+        const width = container.clientWidth || 800;
+        const height = container.clientHeight || 600;
+
+        const { allNodes, edges } = buildGraphModel();
+
+        // Filter nodes by Pillar and Type
+        const visibleNodes = allNodes.filter((n) => {
+          const typeOk = state.graphTypes[n.isStub ? 'stub' : n.type];
+          const pillarOk = state.graphPillar === 'ALL' || n.pillar === state.graphPillar;
+          return typeOk && pillarOk;
+        });
+        const visibleIds = new Set(visibleNodes.map((n) => n.id));
+        const visibleEdges = edges.filter((e) => visibleIds.has(e.source) && visibleIds.has(e.target));
+
+        // Preserve existing positions if available
+        const posMap = new Map();
+        state.d3Nodes.forEach((n) => posMap.set(n.id, { x: n.x, y: n.y }));
+
+        state.d3Nodes = visibleNodes.map((n) => {
+          const prev = posMap.get(n.id);
+          return {
+            ...n,
+            x: prev ? prev.x : width / 2 + (Math.random() - 0.5) * 180,
+            y: prev ? prev.y : height / 2 + (Math.random() - 0.5) * 180
+          };
+        });
+        state.d3Links = visibleEdges.map((e) => ({ source: e.source, target: e.target }));
+
+        const svg = d3.select('#graph-svg');
+        svg.selectAll('*').remove();
+        state.svg = svg;
+
+        const gRoot = svg.append('g').attr('class', 'graph-root');
+        state.gRoot = gRoot;
+
+        // Zoom & Pan
+        const zoom = d3.zoom()
+          .scaleExtent([0.25, 3.2])
+          .on('zoom', (event) => gRoot.attr('transform', event.transform));
+        state.zoomBehavior = zoom;
+        svg.call(zoom);
+
+        // Click blank canvas to clear selection
+        svg.on('click', (event) => {
+          if (event.target === svg.node()) {
+            clearSelection();
+          }
+        });
+
+        // Links
+        const linkSel = gRoot.append('g')
+          .attr('class', 'links-layer')
+          .selectAll('line')
+          .data(state.d3Links)
+          .enter()
+          .append('line')
+          .attr('stroke', 'var(--graph-link)')
+          .attr('stroke-width', 1.4)
+          .attr('stroke-opacity', 0.75);
+
+        // Node Groups
+        const nodeRadius = (d) => d.isStub ? 8 : Math.min(22, 9 + Math.sqrt(d.degree || 0) * 3.8);
+
+        const nodeSel = gRoot.append('g')
+          .attr('class', 'nodes-layer')
+          .selectAll('g')
+          .data(state.d3Nodes, (d) => d.id)
+          .enter()
+          .append('g')
+          .attr('class', 'node-group cursor-pointer')
+          .on('click', (event, d) => {
+            event.stopPropagation();
+            selectAndInspectNode(d.id, false);
+          });
+
+        // Outer glow ring for selected state
+        nodeSel.append('circle')
+          .attr('class', 'node-ring')
+          .attr('r', (d) => nodeRadius(d) + 5)
+          .attr('fill', 'none')
+          .attr('stroke', (d) => (NODE_TYPES[d.isStub ? 'stub' : d.type] || NODE_TYPES.concept).color)
+          .attr('stroke-width', 2)
+          .attr('opacity', 0);
+
+        // Main node circle
+        nodeSel.append('circle')
+          .attr('class', 'node-circle')
+          .attr('r', nodeRadius)
+          .attr('fill', (d) => d.isStub ? 'rgba(100, 116, 139, 0.22)' : (NODE_TYPES[d.type] || NODE_TYPES.concept).color)
+          .attr('stroke', (d) => d.isStub ? '#94a3b8' : 'var(--bg-canvas)')
+          .attr('stroke-width', (d) => d.isStub ? 1.8 : 2)
+          .attr('stroke-dasharray', (d) => d.isStub ? '3,3' : null);
+
+        // Labels
+        nodeSel.append('text')
+          .attr('class', (d) => `node-label ${d.isStub ? 'is-stub' : ''}`)
+          .attr('dy', (d) => nodeRadius(d) + 14)
+          .text((d) => d.title.length > 28 ? d.title.slice(0, 26) + '…' : d.title);
+
+        // Force Simulation
+        if (state.simulation) state.simulation.stop();
+        const sim = d3.forceSimulation(state.d3Nodes)
+          .force('link', d3.forceLink(state.d3Links).id((d) => d.id).distance(105))
+          .force('charge', d3.forceManyBody().strength(-340))
+          .force('center', d3.forceCenter(width / 2, height / 2))
+          .force('collision', d3.forceCollide().radius((d) => nodeRadius(d) + 26));
+
+        state.simulation = sim;
+
+        // Dragging
+        nodeSel.call(
+          d3.drag()
+            .on('start', (event, d) => {
+              if (!event.active) sim.alphaTarget(0.3).restart();
+              d.fx = d.x;
+              d.fy = d.y;
+            })
+            .on('drag', (event, d) => {
+              d.fx = event.x;
+              d.fy = event.y;
+            })
+            .on('end', (event, d) => {
+              if (!event.active) sim.alphaTarget(0);
+              d.fx = null;
+              d.fy = null;
+            })
+        );
+
+        sim.on('tick', () => {
+          linkSel
+            .attr('x1', (d) => d.source.x)
+            .attr('y1', (d) => d.source.y)
+            .attr('x2', (d) => d.target.x)
+            .attr('y2', (d) => d.target.y);
+          nodeSel.attr('transform', (d) => `translate(${d.x},${d.y})`);
+        });
+
+        if (!restartPhysics) sim.alpha(0.15).restart();
+
+        // Re-apply highlight if a node is currently selected
+        if (state.selectedNodeId) {
+          applyGraphHighlight(state.selectedNodeId);
+        }
+      }
+
+      function applyGraphHighlight(nodeId) {
+        if (!state.gRoot) return;
+        const neighbors = new Set([nodeId]);
+        state.d3Links.forEach((l) => {
+          const s = typeof l.source === 'object' ? l.source.id : l.source;
+          const t = typeof l.target === 'object' ? l.target.id : l.target;
+          if (s === nodeId) neighbors.add(t);
+          if (t === nodeId) neighbors.add(s);
+        });
+
+        state.gRoot.selectAll('.node-group')
+          .transition().duration(180)
+          .style('opacity', (d) => neighbors.has(d.id) ? 1 : 0.16);
+
+        state.gRoot.selectAll('.node-ring')
+          .transition().duration(180)
+          .attr('opacity', (d) => d.id === nodeId ? 0.85 : 0);
+
+        state.gRoot.selectAll('.links-layer line')
+          .transition().duration(180)
+          .attr('stroke', (l) => {
+            const s = typeof l.source === 'object' ? l.source.id : l.source;
+            const t = typeof l.target === 'object' ? l.target.id : l.target;
+            return (s === nodeId || t === nodeId) ? 'var(--graph-link-hi)' : 'var(--graph-link)';
+          })
+          .attr('stroke-width', (l) => {
+            const s = typeof l.source === 'object' ? l.source.id : l.source;
+            const t = typeof l.target === 'object' ? l.target.id : l.target;
+            return (s === nodeId || t === nodeId) ? 2.2 : 1.1;
+          })
+          .attr('stroke-opacity', (l) => {
+            const s = typeof l.source === 'object' ? l.source.id : l.source;
+            const t = typeof l.target === 'object' ? l.target.id : l.target;
+            return (s === nodeId || t === nodeId) ? 0.95 : 0.12;
+          });
+      }
+
+      function clearSelection() {
+        state.selectedNodeId = null;
+        document.getElementById('inspector-drawer').classList.add('closed');
+        document.getElementById('inspector-delete-confirm').classList.add('hidden');
+        if (!state.gRoot) return;
+        state.gRoot.selectAll('.node-group').transition().duration(180).style('opacity', 1);
+        state.gRoot.selectAll('.node-ring').transition().duration(180).attr('opacity', 0);
+        state.gRoot.selectAll('.links-layer line')
+          .transition().duration(180)
+          .attr('stroke', 'var(--graph-link)')
+          .attr('stroke-width', 1.4)
+          .attr('stroke-opacity', 0.75);
+      }
+
+      function focusGraphOnNode(nodeId) {
+        if (!state.svg || !state.zoomBehavior) return;
+        const target = state.d3Nodes.find((n) => n.id === nodeId);
+        if (!target || target.x == null) return;
+        const container = document.getElementById('graph-container');
+        const w = container.clientWidth || 800;
+        const h = container.clientHeight || 600;
+        const scale = 1.25;
+        const tx = w / 2 - target.x * scale - (w > 900 ? 180 : 0);
+        const ty = h / 2 - target.y * scale;
+        state.svg.transition().duration(450).call(
+          state.zoomBehavior.transform,
+          d3.zoomIdentity.translate(tx, ty).scale(scale)
+        );
+      }
+
+      function fitGraphToScreen() {
+        if (!state.svg || !state.zoomBehavior || !state.d3Nodes.length) return;
+        const container = document.getElementById('graph-container');
+        const w = container.clientWidth || 800;
+        const h = container.clientHeight || 600;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        state.d3Nodes.forEach((n) => {
+          if (n.x < minX) minX = n.x;
+          if (n.x > maxX) maxX = n.x;
+          if (n.y < minY) minY = n.y;
+          if (n.y > maxY) maxY = n.y;
+        });
+        const gw = Math.max(100, maxX - minX + 140);
+        const gh = Math.max(100, maxY - minY + 140);
+        const scale = Math.min(1.4, Math.max(0.35, Math.min(w / gw, h / gh)));
+        const tx = w / 2 - ((minX + maxX) / 2) * scale;
+        const ty = h / 2 - ((minY + maxY) / 2) * scale;
+        state.svg.transition().duration(450).call(
+          state.zoomBehavior.transform,
+          d3.zoomIdentity.translate(tx, ty).scale(scale)
+        );
+      }
+
+      /* -----------------------------------------------------------------
+         8. RIGHT SLIDE-OVER AUDIT CARD INSPECTOR
+         ----------------------------------------------------------------- */
+      function selectAndInspectNode(nodeId, panGraph = true) {
+        state.selectedNodeId = nodeId;
+        openInspector(nodeId);
+        if (state.activeView === 'graph') {
+          applyGraphHighlight(nodeId);
+          if (panGraph) focusGraphOnNode(nodeId);
+        }
+      }
+
+      function openInspector(nodeId) {
+        const drawer = document.getElementById('inspector-drawer');
+        const badgesEl = document.getElementById('inspector-badges');
+        const bodyEl = document.getElementById('inspector-body');
+        document.getElementById('inspector-delete-confirm').classList.add('hidden');
+
+        const { nodeMap, stubMap } = buildGraphModel();
+        const node = nodeMap.get(nodeId);
+        const stub = stubMap.get(nodeId);
+
+        if (!node && !stub) {
+          drawer.classList.add('closed');
+          return;
+        }
+
+        drawer.classList.remove('closed');
+
+        // Case A: Ghost / Stub Node
+        if (!node && stub) {
+          state.selectedIsStub = true;
+          document.getElementById('btn-inspector-edit').classList.add('hidden');
+          document.getElementById('btn-inspector-delete').classList.add('hidden');
+          badgesEl.innerHTML = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium border ${NODE_TYPES.stub.badgeClass}">Ghost Stub Node</span>`;
+
+          const refsHtml = stub.referencedBy.map((rid) => {
+            const rn = nodeMap.get(rid);
+            if (!rn) return '';
+            const meta = NODE_TYPES[rn.type] || NODE_TYPES.concept;
+            return `<button data-jump="${escapeHtml(rn.id)}" class="w-full text-left px-3 py-2 rounded-lg t-elevated border t-border t-hover flex items-center justify-between gap-2 text-xs">
+              <span class="flex items-center gap-2 font-medium truncate"><span class="w-2 h-2 rounded-full shrink-0" style="background:${meta.color}"></span>${escapeHtml(rn.title)}</span>
+              <span class="t-text-muted font-mono text-[10px]">${escapeHtml(rn.pillar)}</span>
+            </button>`;
+          }).join('');
+
+          bodyEl.innerHTML = `
+            <div>
+              <p class="text-[11px] font-mono t-text-muted mb-1">${escapeHtml(stub.id)}</p>
+              <h2 class="text-xl font-bold tracking-tight">${escapeHtml(stub.title)}</h2>
+            </div>
+            <div class="p-4 rounded-xl t-elevated border border-dashed t-border-strong space-y-3">
+              <p class="text-xs t-text-sec leading-relaxed">This is an auto-generated <strong>Ghost Stub</strong>. Existing nodes in your Codex link to <code class="font-mono">${escapeHtml(stub.id)}</code>, but a full Audit Card hasn't been created yet.</p>
+              <button id="btn-create-from-stub" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition-colors">
+                + Create Full Node for "${escapeHtml(stub.id)}"
+              </button>
+            </div>
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider t-text-muted mb-2">Referenced By (${stub.referencedBy.length})</h3>
+              <div class="space-y-1.5">${refsHtml}</div>
+            </div>
+          `;
+
+          document.getElementById('btn-create-from-stub').addEventListener('click', () => {
+            openNodeModal('editor', null, { id: stub.id, title: stub.title, pillar: stub.pillar });
+          });
+          bodyEl.querySelectorAll('[data-jump]').forEach((b) =>
+            b.addEventListener('click', () => selectAndInspectNode(b.dataset.jump, true))
+          );
+          return;
+        }
+
+        // Case B: Full Node
+        state.selectedIsStub = false;
+        document.getElementById('btn-inspector-edit').classList.remove('hidden');
+        document.getElementById('btn-inspector-delete').classList.remove('hidden');
+        const meta = NODE_TYPES[node.type] || NODE_TYPES.concept;
+
+        badgesEl.innerHTML = `
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-medium border ${meta.badgeClass}">${meta.label}</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-medium t-elevated border t-border t-text-sec">${escapeHtml(node.pillar)}</span>
+        `;
+
+        const connectedIds = getConnectedIds(node.id);
+        const connectedHtml = connectedIds.length
+          ? connectedIds.map((cid) => {
+              const cn = nodeMap.get(cid) || stubMap.get(cid);
+              if (!cn) return '';
+              const cMeta = NODE_TYPES[cn.isStub ? 'stub' : cn.type] || NODE_TYPES.concept;
+              return `<button data-jump="${escapeHtml(cid)}" class="w-full text-left px-3 py-2 rounded-lg t-elevated border t-border t-hover flex items-center justify-between gap-2 text-xs transition-colors">
+                <span class="flex items-center gap-2 font-medium truncate">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${cMeta.color}"></span>
+                  <span class="truncate">${escapeHtml(cn.title)}</span>
+                </span>
+                <span class="text-[10px] font-mono t-text-muted shrink-0">${cn.isStub ? 'Stub' : escapeHtml(cn.pillar)}</span>
+              </button>`;
+            }).join('')
+          : `<p class="text-xs t-text-muted">No connected nodes yet.</p>`;
+
+        bodyEl.innerHTML = `
+          <div>
+            <p class="text-[11px] font-mono t-text-muted mb-1">${escapeHtml(node.id)}</p>
+            <h2 class="text-xl font-bold tracking-tight leading-snug">${escapeHtml(node.title)}</h2>
+          </div>
+
+          <!-- Core Takeaway -->
+          <div class="p-3.5 rounded-xl t-elevated border t-border">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-indigo-400 mb-1">Core Rule & Takeaway</div>
+            <p class="text-sm leading-relaxed">${escapeHtml(node.summary)}</p>
+          </div>
+
+          <!-- Deep Dive -->
+          ${node.details ? `
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider t-text-muted mb-2">Deep Dive & Nuances</h3>
+              <div class="md-content text-sm t-text-sec">${renderMarkdown(node.details)}</div>
+            </div>
+          ` : ''}
+
+          <!-- Books to Check -->
+          ${(node.books_to_check && node.books_to_check.length) ? `
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider t-text-muted mb-2">Where to Check in Books</h3>
+              <ul class="space-y-1.5">
+                ${node.books_to_check.map((b) => `
+                  <li class="flex items-start gap-2 text-xs sm:text-sm t-text-sec">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0"></span>
+                    <span>${escapeHtml(b)}</span>
+                  </li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+
+          <!-- GSTR Returns Impact -->
+          ${(node.returns_impact && node.returns_impact.length) ? `
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider t-text-muted mb-2">GSTR Returns Impact</h3>
+              <div class="flex flex-wrap gap-1.5">
+                ${node.returns_impact.map((r) => `<span class="px-2 py-1 rounded-md text-[11px] font-mono t-elevated border t-border text-sky-400">${escapeHtml(r)}</span>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Legal References -->
+          ${(node.references && node.references.length) ? `
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider t-text-muted mb-2">Legal References & Circulars</h3>
+              <div class="flex flex-wrap gap-1.5">
+                ${node.references.map((r) => `<span class="px-2 py-1 rounded-md text-[11px] t-elevated border t-border t-text-sec">${escapeHtml(r)}</span>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Interest & Penalty Angle -->
+          ${node.interest_penalty ? `
+            <div class="p-3.5 rounded-xl amber-callout">
+              <div class="text-[10px] font-semibold uppercase tracking-wider mb-1 opacity-90">Interest & Penalty Angle</div>
+              <p class="text-xs sm:text-sm leading-relaxed">${escapeHtml(node.interest_penalty)}</p>
+            </div>
+          ` : ''}
+
+          <!-- Actionable Audit Check -->
+          ${node.audit_check ? `
+            <div class="p-3.5 rounded-xl t-elevated border t-border space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Actionable Audit Check / Observation</span>
+                <button id="btn-copy-audit-obs" class="px-2 py-0.5 rounded text-[11px] t-surface border t-border t-hover t-text-sec">Copy</button>
+              </div>
+              <p class="text-xs sm:text-sm t-text leading-relaxed">${escapeHtml(node.audit_check)}</p>
+            </div>
+          ` : ''}
+
+          <!-- Industries -->
+          ${(node.industries && node.industries.length) ? `
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider t-text-muted mb-2">Industries (click for checklist)</h3>
+              <div class="flex flex-wrap gap-1.5">
+                ${node.industries.map((ind) => `<button data-ind-jump="${escapeHtml(ind)}" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition-colors">${escapeHtml(ind)}</button>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Connected Nodes -->
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider t-text-muted mb-2">Connected Nodes (${connectedIds.length})</h3>
+            <div class="space-y-1.5">${connectedHtml}</div>
+          </div>
+        `;
+
+        const copyBtn = document.getElementById('btn-copy-audit-obs');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', () => copyToClipboard(node.audit_check, 'Audit check copied!'));
+        }
+        bodyEl.querySelectorAll('[data-jump]').forEach((b) =>
+          b.addEventListener('click', () => selectAndInspectNode(b.dataset.jump, true))
+        );
+        bodyEl.querySelectorAll('[data-ind-jump]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const ind = b.dataset.indJump;
+            state.checkIndustry = ind === 'All' ? 'ALL' : ind;
+            state.checkPillar = 'ALL';
+            document.getElementById('check-filter-pillar').value = 'ALL';
+            document.getElementById('check-filter-industry').value = state.checkIndustry;
+            clearSelection();
+            switchView('checklist');
+          })
+        );
+      }
+
+      /* -----------------------------------------------------------------
+         9. VIEW 2: CARDS DIRECTORY
+         ----------------------------------------------------------------- */
+      function renderCards() {
+        const q = state.cardsSearch.toLowerCase().trim();
+        const filtered = state.nodes.filter((n) => {
+          if (state.cardsPillar !== 'ALL' && n.pillar !== state.cardsPillar) return false;
+          if (state.cardsType !== 'all' && n.type !== state.cardsType) return false;
+          if (state.cardsIndustry !== 'ALL') {
+            const inds = n.industries || [];
+            if (!inds.includes(state.cardsIndustry) && !inds.includes('All')) return false;
+          }
+          if (q) {
+            const hay = [
+              n.title, n.id, n.summary, n.details, n.pillar, n.audit_check,
+              ...(n.books_to_check || []), ...(n.returns_impact || []), ...(n.references || []), ...(n.industries || [])
+            ].join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        document.getElementById('cards-count-label').textContent = `${filtered.length} of ${state.nodes.length} nodes`;
+        const grid = document.getElementById('cards-grid');
+
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="col-span-full text-center py-16 t-text-muted text-sm">No matching GST audit nodes found.</div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered.map((n) => {
+          const meta = NODE_TYPES[n.type] || NODE_TYPES.concept;
+          const linkCount = getConnectedIds(n.id).length;
+          const gstrTags = (n.returns_impact || []).slice(0, 2);
+          return `
+            <article data-card-id="${escapeHtml(n.id)}" class="t-surface border t-border hover:border-indigo-500/60 rounded-xl p-4 flex flex-col gap-2.5 cursor-pointer transition-all hover:-translate-y-0.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-medium border ${meta.badgeClass}">${meta.label}</span>
+                <span class="text-[11px] t-text-muted font-medium truncate">${escapeHtml(n.pillar)}</span>
+              </div>
+              <h3 class="font-semibold text-sm sm:text-base leading-snug">${escapeHtml(n.title)}</h3>
+              <p class="text-xs t-text-sec leading-relaxed line-clamp-3 flex-1">${escapeHtml(n.summary)}</p>
+              <div class="pt-2 border-t t-border flex items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-1 overflow-hidden">
+                  ${gstrTags.map((g) => `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono t-elevated t-text-sec">${escapeHtml(g)}</span>`).join('')}
+                </div>
+                <span class="text-[11px] font-mono t-text-muted shrink-0">${linkCount} links</span>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-card-id]').forEach((card) => {
+          card.addEventListener('click', () => selectAndInspectNode(card.dataset.cardId, false));
+        });
+      }
+
+      /* -----------------------------------------------------------------
+         10. VIEW 3: DYNAMIC AUDIT CHECKLIST GENERATOR
+         ----------------------------------------------------------------- */
+      function getFilteredChecklistNodes() {
+        return state.nodes.filter((n) => {
+          if (!n.audit_check) return false;
+          if (state.checkPillar !== 'ALL' && n.pillar !== state.checkPillar) return false;
+          if (state.checkIndustry !== 'ALL') {
+            const inds = n.industries || [];
+            if (!inds.includes(state.checkIndustry) && !inds.includes('All')) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderChecklist() {
+        const items = getFilteredChecklistNodes();
+        const completed = items.filter((n) => !!state.checkedMap[n.id]).length;
+        const pct = items.length ? Math.round((completed / items.length) * 100) : 0;
+
+        document.getElementById('check-progress-text').textContent = `${completed} / ${items.length} checks completed`;
+        document.getElementById('check-progress-bar').style.width = `${pct}%`;
+        document.getElementById('check-progress-pct').textContent = `${pct}%`;
+
+        const list = document.getElementById('checklist-list');
+        if (!items.length) {
+          list.innerHTML = `<div class="text-center py-16 t-text-muted text-sm">No audit checks match the selected Pillar & Industry filters.</div>`;
+          return;
+        }
+
+        list.innerHTML = items.map((n) => {
+          const checked = !!state.checkedMap[n.id];
+          return `
+            <div class="t-surface border t-border rounded-xl p-4 flex items-start gap-3.5 transition-opacity ${checked ? 'opacity-65' : ''}">
+              <input type="checkbox" data-chk-id="${escapeHtml(n.id)}" ${checked ? 'checked' : ''} class="mt-1 w-4 h-4 rounded accent-indigo-500 cursor-pointer shrink-0" />
+              <div class="flex-1 min-w-0 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <button data-chk-inspect="${escapeHtml(n.id)}" class="font-semibold text-sm text-left hover:text-indigo-400 transition-colors ${checked ? 'line-through' : ''}">
+                    ${escapeHtml(n.title)}
+                  </button>
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] t-elevated border t-border t-text-sec">${escapeHtml(n.pillar)}</span>
+                    ${(n.industries || []).slice(0, 2).map((i) => `<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-400">${escapeHtml(i)}</span>`).join('')}
+                  </div>
+                </div>
+                <p class="text-xs sm:text-sm t-text leading-relaxed">${escapeHtml(n.audit_check)}</p>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] t-text-sec">
+                  ${(n.books_to_check && n.books_to_check.length) ? `<span><strong class="t-text-muted">Books:</strong> ${escapeHtml(n.books_to_check.slice(0, 2).join('; '))}</span>` : ''}
+                  ${(n.returns_impact && n.returns_impact.length) ? `<span class="font-mono text-sky-400">${escapeHtml(n.returns_impact.slice(0, 2).join(' · '))}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('[data-chk-id]').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            state.checkedMap[cb.dataset.chkId] = cb.checked;
+            saveChecks();
+            renderChecklist();
+          });
+        });
+        list.querySelectorAll('[data-chk-inspect]').forEach((btn) => {
+          btn.addEventListener('click', () => selectAndInspectNode(btn.dataset.chkInspect, false));
+        });
+      }
+
+      /* -----------------------------------------------------------------
+         11. COMMAND PALETTE (Ctrl+K / Cmd+K)
+         ----------------------------------------------------------------- */
+      function openCommandPalette() {
+        const modal = document.getElementById('modal-cmd');
+        const input = document.getElementById('cmd-input');
+        modal.classList.remove('hidden');
+        input.value = '';
+        state.cmdIndex = 0;
+        updateCommandResults('');
+        setTimeout(() => input.focus(), 20);
+      }
+
+      function closeCommandPalette() {
+        document.getElementById('modal-cmd').classList.add('hidden');
+      }
+
+      function updateCommandResults(query) {
+        const q = query.toLowerCase().trim();
+        const matches = state.nodes.filter((n) => {
+          if (!q) return true;
+          const hay = [
+            n.title, n.id, n.summary, n.details, n.pillar, n.audit_check, n.interest_penalty,
+            ...(n.books_to_check || []), ...(n.returns_impact || []), ...(n.references || []), ...(n.industries || [])
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+        state.cmdMatches = matches;
+        state.cmdIndex = Math.min(state.cmdIndex, Math.max(0, matches.length - 1));
+
+        document.getElementById('cmd-count').textContent = `${matches.length} result${matches.length === 1 ? '' : 's'}`;
+        const list = document.getElementById('cmd-results');
+
+        if (!matches.length) {
+          list.innerHTML = `<div class="py-8 text-center text-xs t-text-muted">No matching nodes found.</div>`;
+          return;
+        }
+
+        list.innerHTML = matches.map((n, idx) => {
+          const meta = NODE_TYPES[n.type] || NODE_TYPES.concept;
+          const active = idx === state.cmdIndex;
+          return `
+            <button data-cmd-idx="${idx}" class="w-full text-left px-3 py-2.5 rounded-lg flex items-start justify-between gap-3 transition-colors ${
+              active ? 'bg-indigo-600/20 border border-indigo-500/40' : 't-hover border border-transparent'
+            }">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${meta.color}"></span>
+                  <span class="font-medium text-sm truncate">${escapeHtml(n.title)}</span>
+                </div>
+                <p class="text-xs t-text-sec truncate mt-0.5">${escapeHtml(n.summary)}</p>
+              </div>
+              <span class="text-[10px] font-mono t-text-muted shrink-0 mt-0.5">${escapeHtml(n.pillar)}</span>
+            </button>
+          `;
+        }).join('');
+
+        list.querySelectorAll('[data-cmd-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const node = state.cmdMatches[Number(btn.dataset.cmdIdx)];
+            if (node) {
+              closeCommandPalette();
+              selectAndInspectNode(node.id, true);
+            }
+          });
+        });
+      }
+
+      /* -----------------------------------------------------------------
+         12. ADD / PASTE / EDIT NODE MODAL & DYNAMIC GEMINI PROMPT
+         ----------------------------------------------------------------- */
+      function buildGeminiPrompt() {
+        const existingIds = state.nodes.map((n) => n.id).join(', ');
+        return `Pack the GST audit concept we just discussed into a valid JSON node for my "GST Audit Codex" web app.
+Output ONLY a clean JSON block (no extra commentary) following this exact schema:
+
+{
+  "id": "kebab-case-unique-slug",
+  "title": "Clear Concise Title",
+  "type": "concept | law | books | industry",
+  "pillar": "Outward Supply | ITC | RCM | Valuation & Rate | Exports | Books & Cross-Checks | Interest & Procedure",
+  "summary": "2-3 crisp sentences summarizing the core GST audit rule.",
+  "details": "Markdown deep dive with ### headings, **bold**, \`code\`, and bullet points covering exceptions & circulars.",
+  "books_to_check": ["Exact P&L / Balance Sheet / Register head 1", "Head 2"],
+  "returns_impact": ["GSTR-1 Table ...", "GSTR-3B Table ...", "GSTR-9 Table ..."],
+  "references": ["Sec ... CGST Act", "Rule ... CGST Rules", "Circular ..."],
+  "interest_penalty": "Sec 50 interest & Sec 73/74/74A penalty implications.",
+  "audit_check": "One actionable audit verification step / sample observation wording.",
+  "industries": ["All" or specific sectors like "Pharmaceuticals", "Manufacturing", "IT & Exporters", "FMCG"],
+  "links": ["array-of-related-node-ids"]
+}
+
+IMPORTANT: Cross-link using my existing Codex Node IDs wherever relevant:
+[${existingIds}]`;
+      }
+
+      function switchNodeModalTab(tab) {
+        ['paste', 'editor', 'prompt'].forEach((t) => {
+          document.getElementById(`ntab-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.node-tab').forEach((btn) => {
+          const active = btn.dataset.ntab === tab;
+          btn.className = `node-tab pb-2.5 border-b-2 transition-colors ${
+            active ? 'border-indigo-500 text-indigo-400' : 'border-transparent t-text-sec hover:text-[var(--text-primary)]'
+          }`;
+        });
+        if (tab === 'prompt') {
+          document.getElementById('gemini-prompt-box').value = buildGeminiPrompt();
+        }
+      }
+
+      function openNodeModal(tab = 'paste', existingNode = null, prefillStub = null) {
+        const modal = document.getElementById('modal-node');
+        modal.classList.remove('hidden');
+        state.editingNodeId = existingNode ? existingNode.id : null;
+
+        document.getElementById('modal-node-title').textContent = existingNode
+          ? `Edit Node: ${existingNode.title}`
+          : 'Add / Paste Codex Node';
+
+        // Reset paste tab
+        document.getElementById('paste-json-input').value = '';
+        validatePasteJson();
+
+        // Populate visual editor
+        const n = existingNode || prefillStub || {};
+        document.getElementById('ed-title').value = n.title || '';
+        document.getElementById('ed-id').value = n.id || '';
+        document.getElementById('ed-type').value = (n.type && n.type !== 'stub') ? n.type : 'concept';
+        document.getElementById('ed-pillar').value = PILLARS.includes(n.pillar) ? n.pillar : 'ITC';
+        document.getElementById('ed-summary').value = n.summary || '';
+        document.getElementById('ed-details').value = n.details || '';
+        document.getElementById('ed-books').value = (n.books_to_check || []).join('\n');
+        document.getElementById('ed-returns').value = (n.returns_impact || []).join(', ');
+        document.getElementById('ed-refs').value = (n.references || []).join(', ');
+        document.getElementById('ed-industries').value = (n.industries || ['All']).join(', ');
+        document.getElementById('ed-interest').value = n.interest_penalty || '';
+        document.getElementById('ed-audit-check').value = n.audit_check || '';
+
+        const existingIdsSet = new Set(state.nodes.map((x) => x.id));
+        const nodeLinks = Array.isArray(n.links) ? n.links : [];
+        state.edSelectedLinks = new Set(nodeLinks.filter((id) => existingIdsSet.has(id)));
+        const customStubLinks = nodeLinks.filter((id) => !existingIdsSet.has(id));
+        document.getElementById('ed-custom-links').value = customStubLinks.join(', ');
+
+        renderEditorLinkPills();
+        switchNodeModalTab(tab);
+      }
+
+      function renderEditorLinkPills() {
+        const container = document.getElementById('ed-links-pills');
+        const currentId = document.getElementById('ed-id').value.trim();
+        container.innerHTML = state.nodes
+          .filter((n) => n.id !== currentId)
+          .map((n) => {
+            const on = state.edSelectedLinks.has(n.id);
+            return `<button type="button" data-link-id="${escapeHtml(n.id)}" class="px-2 py-1 rounded-md text-[11px] font-mono border transition-colors ${
+              on ? 'bg-indigo-600 border-indigo-500 text-white' : 't-surface t-border t-text-sec t-hover'
+            }">${escapeHtml(n.id)}</button>`;
+          }).join('');
+
+        container.querySelectorAll('[data-link-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.linkId;
+            if (state.edSelectedLinks.has(id)) state.edSelectedLinks.delete(id);
+            else state.edSelectedLinks.add(id);
+            renderEditorLinkPills();
+          });
+        });
+      }
+
+      function validatePasteJson() {
+        const raw = document.getElementById('paste-json-input').value.trim();
+        const badge = document.getElementById('paste-validation-badge');
+        const btnLocal = document.getElementById('btn-paste-save-local');
+        const btnGh = document.getElementById('btn-paste-save-github');
+
+        if (!raw) {
+          badge.className = 'text-xs px-3 py-2 rounded-lg t-elevated border t-border t-text-sec';
+          badge.textContent = 'Waiting for JSON input...';
+          btnLocal.disabled = true;
+          btnGh.disabled = true;
+          return null;
+        }
+
+        try {
+          const parsed = JSON.parse(raw);
+          const arr = Array.isArray(parsed) ? parsed : [parsed];
+          if (!arr.length) throw new Error('Empty array');
+          for (const item of arr) {
+            if (!item || typeof item !== 'object' || !item.id || !item.title) {
+              throw new Error('Each node must have at least "id" and "title".');
+            }
+          }
+          const existingSet = new Set(state.nodes.map((n) => n.id));
+          let addCount = 0, updCount = 0;
+          arr.forEach((item) => existingSet.has(item.id) ? updCount++ : addCount++);
+
+          badge.className = 'text-xs px-3 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-medium';
+          badge.textContent = `Valid JSON: Ready to add ${addCount} new node(s) and update ${updCount} existing node(s).`;
+          btnLocal.disabled = false;
+          btnGh.disabled = !(state.ghConfig.owner && state.ghConfig.repo && state.ghConfig.pat);
+          return arr;
+        } catch (err) {
+          badge.className = 'text-xs px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400';
+          badge.textContent = `Invalid JSON: ${err.message}`;
+          btnLocal.disabled = true;
+          btnGh.disabled = true;
+          return null;
+        }
+      }
+
+      function upsertNodes(incomingArr) {
+        const map = new Map(state.nodes.map((n) => [n.id, n]));
+        incomingArr.forEach((raw) => {
+          const clean = {
+            id: slugify(raw.id || raw.title),
+            title: String(raw.title || raw.id).trim(),
+            type: ['concept', 'law', 'books', 'industry'].includes(raw.type) ? raw.type : 'concept',
+            pillar: PILLARS.includes(raw.pillar) ? raw.pillar : 'ITC',
+            summary: String(raw.summary || '').trim(),
+            details: String(raw.details || '').trim(),
+            books_to_check: Array.isArray(raw.books_to_check) ? raw.books_to_check : [],
+            returns_impact: Array.isArray(raw.returns_impact) ? raw.returns_impact : [],
+            references: Array.isArray(raw.references) ? raw.references : [],
+            interest_penalty: String(raw.interest_penalty || '').trim(),
+            audit_check: String(raw.audit_check || '').trim(),
+            industries: Array.isArray(raw.industries) && raw.industries.length ? raw.industries : ['All'],
+            links: Array.isArray(raw.links) ? raw.links.map(slugify).filter(Boolean) : []
+          };
+          map.set(clean.id, clean);
+        });
+        state.nodes = Array.from(map.values());
+        saveLocalNodes();
+        renderAll();
+      }
+
+      /* -----------------------------------------------------------------
+         13. GITHUB REST API SYNC (GET SHA + UTF-8 BASE64 PUT / PULL)
+         ----------------------------------------------------------------- */
+      async function pushToGitHub() {
+        saveGhConfigFromInputs();
+        const { owner, repo, branch, path, pat } = state.ghConfig;
+        if (!owner || !repo || !pat) {
+          showToast('Please enter GitHub Owner, Repo, and PAT first.', 'error');
+          return false;
+        }
+
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}`;
+        const headers = {
+          Authorization: `Bearer ${pat}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        };
+
+        try {
+          showToast('Syncing codex.json to GitHub...', 'info');
+          let sha = undefined;
+          const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+          if (getRes.ok) {
+            const meta = await getRes.json();
+            sha = meta.sha;
+          } else if (getRes.status !== 404) {
+            const errBody = await getRes.json().catch(() => ({}));
+            throw new Error(errBody.message || `GitHub GET failed (${getRes.status})`);
+          }
+
+          const payloadObj = { updatedAt: new Date().toISOString(), nodes: state.nodes };
+          const contentB64 = utf8ToBase64(JSON.stringify(payloadObj, null, 2));
+
+          const putRes = await fetch(apiUrl, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify({
+              message: 'Update GST Audit Codex via Web App',
+              content: contentB64,
+              branch,
+              ...(sha ? { sha } : {})
+            })
+          });
+
+          if (!putRes.ok) {
+            const errBody = await putRes.json().catch(() => ({}));
+            throw new Error(errBody.message || `GitHub PUT failed (${putRes.status})`);
+          }
+
+          state.sourceStatus = 'github';
+          updateHeaderBadges();
+          showToast('Synced codex.json to GitHub successfully!', 'success');
+          return true;
+        } catch (err) {
+          showToast(`GitHub Sync Error: ${err.message}`, 'error');
+          return false;
+        }
+      }
+
+      async function pullFromGitHub() {
+        saveGhConfigFromInputs();
+        const { owner, repo, branch, path, pat } = state.ghConfig;
+        if (!owner || !repo) {
+          showToast('Please enter GitHub Owner and Repo.', 'error');
+          return;
+        }
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}?ref=${encodeURIComponent(branch)}`;
+        const headers = { Accept: 'application/vnd.github+json' };
+        if (pat) headers.Authorization = `Bearer ${pat}`;
+
+        try {
+          showToast('Pulling codex.json from GitHub...', 'info');
+          const res = await fetch(apiUrl, { headers });
+          if (!res.ok) throw new Error(`GitHub Pull failed (${res.status})`);
+          const data = await res.json();
+          const decoded = JSON.parse(base64ToUtf8(data.content));
+          const arr = Array.isArray(decoded) ? decoded : decoded.nodes;
+          if (!Array.isArray(arr)) throw new Error('Invalid codex.json format.');
+          state.nodes = arr;
+          state.sourceStatus = 'github';
+          saveLocalNodes();
+          state.sourceStatus = 'github';
+          renderAll();
+          showToast(`Pulled ${arr.length} nodes from GitHub!`, 'success');
+        } catch (err) {
+          showToast(`Pull Error: ${err.message}`, 'error');
+        }
+      }
+
+      /* -----------------------------------------------------------------
+         14. THEME TOGGLE
+         ----------------------------------------------------------------- */
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('icon-sun').classList.toggle('hidden', theme === 'dark');
+        document.getElementById('icon-moon').classList.toggle('hidden', theme === 'light');
+        try { localStorage.setItem(LS_KEYS.THEME, theme); } catch (e) {}
+      }
+
+      /* -----------------------------------------------------------------
+         15. EVENT LISTENERS & BOOTSTRAP
+         ----------------------------------------------------------------- */
+      function bindEvents() {
+        // View tabs
+        document.querySelectorAll('.view-tab').forEach((btn) =>
+          btn.addEventListener('click', () => switchView(btn.dataset.view))
+        );
+
+        // Theme toggle
+        const savedTheme = localStorage.getItem(LS_KEYS.THEME) || 'dark';
+        applyTheme(savedTheme);
+        document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+          const cur = document.documentElement.getAttribute('data-theme');
+          applyTheme(cur === 'dark' ? 'light' : 'dark');
+        });
+
+        // Graph zoom & physics buttons
+        document.getElementById('btn-zoom-in').addEventListener('click', () => {
+          if (state.svg && state.zoomBehavior) state.svg.transition().duration(250).call(state.zoomBehavior.scaleBy, 1.3);
+        });
+        document.getElementById('btn-zoom-out').addEventListener('click', () => {
+          if (state.svg && state.zoomBehavior) state.svg.transition().duration(250).call(state.zoomBehavior.scaleBy, 0.77);
+        });
+        document.getElementById('btn-zoom-fit').addEventListener('click', fitGraphToScreen);
+        document.getElementById('btn-reset-physics').addEventListener('click', () => {
+          state.d3Nodes.forEach((n) => { n.fx = null; n.fy = null; });
+          renderGraph(true);
+        });
+
+        // Inspector controls
+        document.getElementById('btn-inspector-close').addEventListener('click', clearSelection);
+        document.getElementById('btn-inspector-edit').addEventListener('click', () => {
+          const node = state.nodes.find((n) => n.id === state.selectedNodeId);
+          if (node) openNodeModal('editor', node);
+        });
+        document.getElementById('btn-inspector-delete').addEventListener('click', () => {
+          document.getElementById('inspector-delete-confirm').classList.remove('hidden');
+        });
+        document.getElementById('btn-confirm-delete-no').addEventListener('click', () => {
+          document.getElementById('inspector-delete-confirm').classList.add('hidden');
+        });
+        document.getElementById('btn-confirm-delete-yes').addEventListener('click', () => {
+          const id = state.selectedNodeId;
+          state.nodes = state.nodes.filter((n) => n.id !== id);
+          saveLocalNodes();
+          clearSelection();
+          renderAll();
+          showToast('Node deleted.', 'info');
+        });
+
+        // Cards filters
+        document.getElementById('cards-search').addEventListener('input', (e) => { state.cardsSearch = e.target.value; renderCards(); });
+        document.getElementById('cards-filter-pillar').addEventListener('change', (e) => { state.cardsPillar = e.target.value; renderCards(); });
+        document.getElementById('cards-filter-type').addEventListener('change', (e) => { state.cardsType = e.target.value; renderCards(); });
+        document.getElementById('cards-filter-industry').addEventListener('change', (e) => { state.cardsIndustry = e.target.value; renderCards(); });
+
+        // Checklist controls
+        document.getElementById('check-filter-pillar').addEventListener('change', (e) => { state.checkPillar = e.target.value; renderChecklist(); });
+        document.getElementById('check-filter-industry').addEventListener('change', (e) => { state.checkIndustry = e.target.value; renderChecklist(); });
+        document.getElementById('btn-reset-checks').addEventListener('click', () => {
+          state.checkedMap = {};
+          saveChecks();
+          renderChecklist();
+          showToast('Checklist progress reset.', 'info');
+        });
+        document.getElementById('btn-copy-checklist').addEventListener('click', () => {
+          const items = getFilteredChecklistNodes();
+          const md = `# GST Audit Checklist (${state.checkPillar} | ${state.checkIndustry})\n\n` + items.map((n) => {
+            const box = state.checkedMap[n.id] ? '[x]' : '[ ]';
+            return `- ${box} **${n.title}** _(${n.pillar})_\n  - Check: ${n.audit_check}\n  - Books: ${(n.books_to_check || []).join('; ') || 'N/A'}\n  - Returns: ${(n.returns_impact || []).join(', ') || 'N/A'}`;
+          }).join('\n');
+          copyToClipboard(md, 'Checklist copied as Markdown!');
+        });
+
+        // Command Palette
+        document.getElementById('btn-open-cmd').addEventListener('click', openCommandPalette);
+        document.getElementById('modal-cmd').addEventListener('click', (e) => {
+          if (e.target.id === 'modal-cmd') closeCommandPalette();
+        });
+        document.getElementById('cmd-input').addEventListener('input', (e) => {
+          state.cmdIndex = 0;
+          updateCommandResults(e.target.value);
+        });
+        document.getElementById('cmd-input').addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (state.cmdMatches.length) {
+              state.cmdIndex = (state.cmdIndex + 1) % state.cmdMatches.length;
+              updateCommandResults(e.target.value);
+            }
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (state.cmdMatches.length) {
+              state.cmdIndex = (state.cmdIndex - 1 + state.cmdMatches.length) % state.cmdMatches.length;
+              updateCommandResults(e.target.value);
+            }
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            const node = state.cmdMatches[state.cmdIndex];
+            if (node) {
+              closeCommandPalette();
+              selectAndInspectNode(node.id, true);
+            }
+          }
+        });
+
+        // Global Keyboard Shortcuts
+        document.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            openCommandPalette();
+          } else if (e.key === 'Escape') {
+            if (!document.getElementById('modal-cmd').classList.contains('hidden')) closeCommandPalette();
+            else if (!document.getElementById('modal-node').classList.contains('hidden')) document.getElementById('modal-node').classList.add('hidden');
+            else if (!document.getElementById('modal-github').classList.contains('hidden')) document.getElementById('modal-github').classList.add('hidden');
+            else clearSelection();
+          }
+        });
+
+        // Add / Paste Node Modal
+        document.getElementById('btn-add-node').addEventListener('click', () => openNodeModal('paste'));
+        document.getElementById('btn-copy-prompt-quick').addEventListener('click', () => {
+          copyToClipboard(buildGeminiPrompt(), 'Dynamic Gemini-to-Codex Prompt copied!');
+        });
+        document.getElementById('btn-close-node-modal').addEventListener('click', () => document.getElementById('modal-node').classList.add('hidden'));
+        document.querySelectorAll('.node-tab').forEach((btn) =>
+          btn.addEventListener('click', () => switchNodeModalTab(btn.dataset.ntab))
+        );
+        document.getElementById('paste-json-input').addEventListener('input', validatePasteJson);
+        document.getElementById('btn-paste-save-local').addEventListener('click', () => {
+          const arr = validatePasteJson();
+          if (!arr) return;
+          upsertNodes(arr);
+          document.getElementById('modal-node').classList.add('hidden');
+          showToast(`Saved ${arr.length} node(s) locally!`, 'success');
+        });
+        document.getElementById('btn-paste-save-github').addEventListener('click', async () => {
+          const arr = validatePasteJson();
+          if (!arr) return;
+          upsertNodes(arr);
+          document.getElementById('modal-node').classList.add('hidden');
+          await pushToGitHub();
+        });
+        document.getElementById('btn-copy-gemini-prompt').addEventListener('click', () => {
+          copyToClipboard(document.getElementById('gemini-prompt-box').value, 'Gemini Prompt copied!');
+        });
+
+        // Visual Editor Auto-Slug & Save
+        document.getElementById('ed-title').addEventListener('input', (e) => {
+          if (!state.editingNodeId) {
+            document.getElementById('ed-id').value = slugify(e.target.value);
+          }
+        });
+        document.getElementById('btn-ed-save').addEventListener('click', () => {
+          const title = document.getElementById('ed-title').value.trim();
+          const id = slugify(document.getElementById('ed-id').value.trim() || title);
+          const summary = document.getElementById('ed-summary').value.trim();
+          if (!title || !id || !summary) {
+            showToast('Title, ID, and Core Summary are required.', 'error');
+            return;
+          }
+          const splitList = (val) => val.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+          const splitLines = (val) => val.split('\n').map((s) => s.trim()).filter(Boolean);
+          const customLinks = splitList(document.getElementById('ed-custom-links').value).map(slugify);
+          const allLinks = Array.from(new Set([...state.edSelectedLinks, ...customLinks])).filter((x) => x && x !== id);
+
+          // If editing and ID changed, remove old ID
+          if (state.editingNodeId && state.editingNodeId !== id) {
+            state.nodes = state.nodes.filter((n) => n.id !== state.editingNodeId);
+          }
+
+          upsertNodes([{
+            id,
+            title,
+            type: document.getElementById('ed-type').value,
+            pillar: document.getElementById('ed-pillar').value,
+            summary,
+            details: document.getElementById('ed-details').value.trim(),
+            books_to_check: splitLines(document.getElementById('ed-books').value),
+            returns_impact: splitList(document.getElementById('ed-returns').value),
+            references: splitList(document.getElementById('ed-refs').value),
+            industries: splitList(document.getElementById('ed-industries').value),
+            interest_penalty: document.getElementById('ed-interest').value.trim(),
+            audit_check: document.getElementById('ed-audit-check').value.trim(),
+            links: allLinks
+          }]);
+
+          document.getElementById('modal-node').classList.add('hidden');
+          selectAndInspectNode(id, true);
+          showToast(`Node "${title}" saved!`, 'success');
+        });
+
+        // GitHub Sync Modal
+        document.getElementById('btn-github-sync').addEventListener('click', () => {
+          document.getElementById('gh-owner').value = state.ghConfig.owner || '';
+          document.getElementById('gh-repo').value = state.ghConfig.repo || '';
+          document.getElementById('gh-branch').value = state.ghConfig.branch || 'main';
+          document.getElementById('gh-path').value = state.ghConfig.path || 'codex.json';
+          document.getElementById('gh-pat').value = state.ghConfig.pat || '';
+          document.getElementById('gh-reset-confirm').classList.add('hidden');
+          document.getElementById('modal-github').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-gh-modal').addEventListener('click', () => {
+          saveGhConfigFromInputs();
+          document.getElementById('modal-github').classList.add('hidden');
+        });
+        document.getElementById('btn-toggle-pat').addEventListener('click', (e) => {
+          const inp = document.getElementById('gh-pat');
+          const show = inp.type === 'password';
+          inp.type = show ? 'text' : 'password';
+          e.target.textContent = show ? 'Hide' : 'Show';
+        });
+        document.getElementById('btn-gh-push').addEventListener('click', pushToGitHub);
+        document.getElementById('btn-gh-pull').addEventListener('click', pullFromGitHub);
+        document.getElementById('btn-download-json').addEventListener('click', () => {
+          const payload = JSON.stringify({ updatedAt: new Date().toISOString(), nodes: state.nodes }, null, 2);
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'codex.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Downloaded codex.json!', 'success');
+        });
+        document.getElementById('btn-reset-starter').addEventListener('click', () => {
+          document.getElementById('gh-reset-confirm').classList.remove('hidden');
+        });
+        document.getElementById('btn-reset-no').addEventListener('click', () => {
+          document.getElementById('gh-reset-confirm').classList.add('hidden');
+        });
+        document.getElementById('btn-reset-yes').addEventListener('click', () => {
+          state.nodes = JSON.parse(JSON.stringify(DEFAULT_CODEX));
+          state.sourceStatus = 'starter';
+          localStorage.removeItem(LS_KEYS.DATA);
+          document.getElementById('gh-reset-confirm').classList.add('hidden');
+          clearSelection();
+          renderAll();
+          showToast('Reset to 24 starter GST Audit nodes.', 'info');
+        });
+
+        // Responsive resize for graph
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            if (state.activeView === 'graph') renderGraph(false);
+          }, 200);
+        });
+      }
+
+      // Start app
+      window.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        switchView('graph');
+        initData();
+      });
+    })();
+  </script>
+</body>
+</html>
