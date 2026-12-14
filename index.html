@@ -258,6 +258,10 @@
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h2M12 19h4"/></svg>
         <span>Calculators</span>
       </button>
+      <button data-view="units" class="view-tab px-2.5 sm:px-3.5 py-1 rounded-md text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/></svg>
+        <span>Units</span>
+      </button>
     </nav>
 
     <!-- Right: Search, Add Node, GitHub Sync, Prompt, Theme -->
@@ -592,6 +596,24 @@
           <p><strong>Sec 16(4) / Sec 34(2):</strong> FY 2021-22 onwards, 30 November of the next FY (or the date GSTR-9 is filed, if earlier). FY 2017-18 to 2020-21: ITC claimed in a return filed up to 30.11.2021 is protected by Sec 16(5). Due dates are presets: change any cell if a State-specific extension applied (FY 2017-18 varied by State).</p>
         </div>
       </div>
+    </section>
+
+    <!-- ===============================================================
+         VIEW 7: AUDIT UNITS (stored only in this browser)
+         =============================================================== -->
+    <section id="view-units" class="hidden flex-1 flex-col lg:flex-row overflow-hidden">
+      <aside class="lg:w-72 shrink-0 t-surface border-b lg:border-b-0 lg:border-r t-border flex flex-col max-h-64 lg:max-h-none">
+        <div class="p-3 border-b t-border flex items-center gap-2">
+          <button id="unit-add" class="flex-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium">+ Add unit</button>
+          <button id="unit-import-btn" title="Import a unit backup (.json)" class="px-2.5 py-1.5 rounded-lg t-elevated border t-border t-hover text-xs t-text-sec">Import</button>
+          <input id="unit-import-file" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+        <div id="unit-list" class="flex-1 overflow-y-auto p-2 space-y-1.5"></div>
+        <div class="p-3 border-t t-border text-[10.5px] t-text-muted leading-relaxed">
+          Unit data stays only in this browser on this device. It is never sent to GitHub, even with GitHub Sync. Use <strong>Export</strong> on each unit to back it up or move it to another computer.
+        </div>
+      </aside>
+      <div id="unit-main" class="flex-1 overflow-y-auto"></div>
     </section>
 
     <!-- ===============================================================
@@ -2356,7 +2378,8 @@
         GH: 'gst_codex_github_cfg_v1',
         THEME: 'gst_codex_theme_v1',
         DOCS: 'gst_codex_documents_v1',
-        CALC: 'gst_codex_calc_v1'
+        CALC: 'gst_codex_calc_v1',
+        UNITS: 'gst_codex_units_v1'
       };
 
       const DEFAULT_CODEX = [
@@ -4300,6 +4323,15 @@
         calcTab: 'interest',
         intRows: [],
         limDue: {},
+        // Units
+        units: [],
+        unitActive: null,
+        unitTab: 'overview',
+        unitEditing: false,
+        unitDocStatus: 'ALL',
+        unitDocSearch: '',
+        unitDocSel: {},
+        unitObsNode: '',
         // Command Palette
         cmdIndex: 0,
         cmdMatches: [],
@@ -4634,7 +4666,7 @@
          ----------------------------------------------------------------- */
       function switchView(viewName) {
         state.activeView = viewName;
-        ['graph', 'cards', 'checklist', 'documents', 'returns', 'calc'].forEach((v) => {
+        ['graph', 'cards', 'checklist', 'documents', 'returns', 'calc', 'units'].forEach((v) => {
           const sec = document.getElementById(`view-${v}`);
           if (v === viewName) {
             sec.classList.remove('hidden');
@@ -4663,6 +4695,8 @@
           renderReturns();
         } else if (viewName === 'calc') {
           renderCalc();
+        } else if (viewName === 'units') {
+          renderUnits();
         }
       }
 
@@ -5365,10 +5399,10 @@
       }
 
       // Master sections + an auto-built section of every node's documents_to_call (de-duplicated)
-      function getDocSections() {
+      function getDocSections(includeNodes = state.docsIncludeNodes) {
         const master = (state.docsMaster && state.docsMaster.sections) || [];
         const sections = master.map((sec) => ({ ...sec, items: sec.items.map((it) => ({ ...it })) }));
-        if (state.docsIncludeNodes) {
+        if (includeNodes) {
           const masterTexts = new Set(sections.flatMap((sec) => sec.items.map((it) => it.text.toLowerCase().trim())));
           const byKey = new Map();
           state.nodes.forEach((n) => {
@@ -5770,6 +5804,463 @@
         const rows = limitRows();
         const head = ['FY', 'GSTR-9 due date', 'Regime', 'SCN last date (non-fraud)', 'Order last date (non-fraud)', 'SCN last date (fraud)', 'Order last date (fraud)', 'Sec 16(4) / 34(2) limit'].join('\t');
         return head + '\n' + rows.map((r) => [r.fy, fmtD(r.due), r.regime, fmtD(r.scnNF), fmtD(r.ordNF), fmtD(r.scnF), fmtD(r.ordF), fmtD(r.itc)].join('\t')).join('\n');
+      }
+
+      /* -----------------------------------------------------------------
+         10e. VIEW 7: AUDIT UNITS (local-only workspace)
+         ----------------------------------------------------------------- */
+      const UNIT_DOC_STATUS = {
+        'Not requested':   'bg-slate-500/15 text-slate-400 border-slate-500/40',
+        'Requested':       'bg-amber-500/15 text-amber-400 border-amber-500/40',
+        'Partly received': 'bg-sky-500/15 text-sky-400 border-sky-500/40',
+        'Received':        'bg-emerald-500/15 text-emerald-400 border-emerald-500/40',
+        'Not available':   'bg-rose-500/15 text-rose-400 border-rose-500/40',
+        'Not applicable':  'bg-slate-500/10 text-slate-500 border-slate-500/30'
+      };
+      const UNIT_DONE = new Set(['Received', 'Not applicable']);
+      const UNIT_OBS_STATUS = ['Under examination', 'Raised with taxpayer', 'Accepted and paid', 'Accepted, not paid', 'Contested', 'Dropped'];
+      const UNIT_STAGES = ['Desk review', 'Records called for', 'Verification', 'Closing meeting', 'DAR / MCM', 'Closed'];
+      const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const FY_LIST = (() => { const a = []; for (let y = 2017; y <= 2026; y++) a.push(`${y}-${String((y + 1) % 100).padStart(2, '0')}`); return a; })();
+
+      function loadUnits() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(LS_KEYS.UNITS) || 'null');
+          if (raw && Array.isArray(raw.units)) { state.units = raw.units; state.unitActive = raw.active || (raw.units[0] && raw.units[0].id) || null; }
+        } catch (e) {}
+      }
+      function saveUnits() {
+        try { localStorage.setItem(LS_KEYS.UNITS, JSON.stringify({ units: state.units, active: state.unitActive })); }
+        catch (e) { showToast('Could not save units: browser storage is full.', 'error'); }
+      }
+      const activeUnit = () => state.units.find((u) => u.id === state.unitActive) || null;
+      const unitName = (u) => u.tradeName ? `${u.tradeName}${u.legalName && u.legalName !== u.tradeName ? ` (${u.legalName})` : ''}` : (u.legalName || 'Untitled unit');
+
+      // Build document rows from the master list + node documents
+      function buildUnitDocs(stages, includeNodes) {
+        const out = [];
+        getDocSections(includeNodes).forEach((sec) => sec.items.forEach((it) => {
+          if (!stages.includes(it.stage)) return;
+          out.push({ id: uid(), srcId: it.id, section: sec.title, text: it.text, stage: it.stage, format: it.format || '', nodes: it.nodes || [],
+            status: 'Not requested', requestedOn: '', receivedOn: '', remarks: '' });
+        }));
+        return out;
+      }
+      function importDocsIntoUnit(u, stages, includeNodes) {
+        const have = new Set(u.docs.map((d) => d.srcId).filter(Boolean));
+        const fresh = buildUnitDocs(stages, includeNodes).filter((d) => !have.has(d.srcId));
+        u.docs.push(...fresh);
+        return fresh.length;
+      }
+
+      function unitStats(u) {
+        const docs = u.docs || [];
+        const done = docs.filter((d) => UNIT_DONE.has(d.status)).length;
+        const pending = docs.filter((d) => d.status === 'Requested' || d.status === 'Partly received').length;
+        const obs = u.obs || [];
+        const live = obs.filter((o) => o.status !== 'Dropped');
+        return { docs: docs.length, done, pending, pct: docs.length ? Math.round(done / docs.length * 100) : 0,
+          obs: obs.length, tax: live.reduce((a, o) => a + (parseFloat(o.tax) || 0), 0),
+          paid: obs.filter((o) => o.status === 'Accepted and paid').reduce((a, o) => a + (parseFloat(o.tax) || 0), 0) };
+      }
+
+      function renderUnits() {
+        // sidebar
+        const list = document.getElementById('unit-list');
+        list.innerHTML = state.units.length ? state.units.map((u) => {
+          const st = unitStats(u); const on = u.id === state.unitActive;
+          return `<button data-unit="${u.id}" class="w-full text-left p-2.5 rounded-lg border transition-colors ${on ? 'border-indigo-500 bg-indigo-500/10' : 't-border t-hover'}">
+            <div class="text-xs font-semibold leading-snug truncate">${escapeHtml(unitName(u))}</div>
+            <div class="text-[10px] font-mono t-text-muted">${escapeHtml(u.gstin || '')}</div>
+            <div class="flex items-center gap-2 mt-1.5">
+              <div class="flex-1 h-1 rounded-full t-elevated overflow-hidden"><div class="h-full bg-indigo-500" style="width:${st.pct}%"></div></div>
+              <span class="text-[10px] font-mono t-text-muted">${st.done}/${st.docs}</span>
+            </div>
+            <div class="text-[10px] t-text-muted mt-1">${escapeHtml(u.stage || '')}${st.obs ? ` · ${st.obs} obs.` : ''}</div>
+          </button>`;
+        }).join('') : `<p class="text-xs t-text-muted p-2">No units yet. Add the first one.</p>`;
+        list.querySelectorAll('[data-unit]').forEach((b) => b.addEventListener('click', () => {
+          state.unitActive = b.dataset.unit; state.unitEditing = false; state.unitDocSel = {}; saveUnits(); renderUnits();
+        }));
+
+        const main = document.getElementById('unit-main');
+        const u = activeUnit();
+        if (state.unitEditing || !u) { main.innerHTML = unitFormHtml(state.unitEditing === 'new' || !u ? null : u); bindUnitForm(state.unitEditing === 'new' || !u ? null : u); return; }
+
+        const st = unitStats(u);
+        const tabBtn = (k, label) => `<button data-utab="${k}" class="px-3 py-1.5 rounded-lg text-xs font-medium border ${state.unitTab === k ? 'bg-indigo-600 border-indigo-500 text-white' : 't-elevated t-border t-text-sec t-hover'}">${label}</button>`;
+        main.innerHTML = `
+          <div class="p-4 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h2 class="text-lg font-bold leading-snug">${escapeHtml(unitName(u))}</h2>
+                <div class="text-xs t-text-sec font-mono">${escapeHtml(u.gstin || 'GSTIN not entered')}${u.fyFrom ? ` · FY ${u.fyFrom} to ${u.fyTo}` : ''}${u.category ? ` · ${escapeHtml(u.category)}` : ''}</div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="unit-stage" class="codex-input !w-auto text-xs">${UNIT_STAGES.map((x) => `<option ${u.stage === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+                <button id="unit-edit" class="px-3 py-1.5 rounded-lg t-elevated border t-border t-hover text-xs t-text-sec">Edit details</button>
+                <button id="unit-export" class="px-3 py-1.5 rounded-lg t-elevated border t-border t-hover text-xs t-text-sec">Export</button>
+                <button id="unit-delete" class="px-3 py-1.5 rounded-lg border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 text-xs">Delete</button>
+              </div>
+            </div>
+            <div id="unit-delete-confirm" class="hidden p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span>Delete this unit and all its tracking from this browser? This cannot be undone unless you have an exported backup.</span>
+              <span class="flex gap-2"><button id="unit-del-no" class="px-3 py-1 rounded t-elevated border t-border">Cancel</button><button id="unit-del-yes" class="px-3 py-1 rounded bg-rose-600 text-white">Delete</button></span>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div class="t-surface border t-border rounded-xl p-3"><div class="text-[10px] uppercase tracking-wider t-text-muted">Documents done</div><div class="text-lg font-bold">${st.done} / ${st.docs}</div><div class="h-1 rounded-full t-elevated overflow-hidden mt-1"><div class="h-full bg-indigo-500" style="width:${st.pct}%"></div></div></div>
+              <div class="t-surface border t-border rounded-xl p-3"><div class="text-[10px] uppercase tracking-wider t-text-muted">Awaiting from taxpayer</div><div class="text-lg font-bold text-amber-400">${st.pending}</div></div>
+              <div class="t-surface border t-border rounded-xl p-3"><div class="text-[10px] uppercase tracking-wider t-text-muted">Observations (excl. dropped)</div><div class="text-lg font-bold">${(u.obs || []).filter((o) => o.status !== 'Dropped').length}</div><div class="text-[11px] t-text-muted">tax Rs.${inr(st.tax)}</div></div>
+              <div class="t-surface border t-border rounded-xl p-3"><div class="text-[10px] uppercase tracking-wider t-text-muted">Paid (DRC-03)</div><div class="text-lg font-bold text-emerald-400">Rs.${inr(st.paid)}</div></div>
+            </div>
+            <div class="flex flex-wrap gap-2">${tabBtn('overview', 'Overview & dates')}${tabBtn('docs', `Documents (${st.docs})`)}${tabBtn('obs', `Observations (${st.obs})`)}</div>
+            <div id="unit-tab-body"></div>
+          </div>`;
+
+        document.getElementById('unit-stage').addEventListener('change', (e) => { u.stage = e.target.value; saveUnits(); renderUnits(); });
+        document.getElementById('unit-edit').addEventListener('click', () => { state.unitEditing = 'edit'; renderUnits(); });
+        document.getElementById('unit-export').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify({ type: 'gst-audit-codex-unit', version: 1, exportedAt: new Date().toISOString(), unit: u }, null, 2)], { type: 'application/json' });
+          downloadBlob(blob, `${(u.tradeName || u.legalName || 'unit').replace(/[^A-Za-z0-9 _-]/g, '').trim()} ${u.gstin || ''} audit tracker.json`.replace(/\s+/g, ' '));
+        });
+        document.getElementById('unit-delete').addEventListener('click', () => document.getElementById('unit-delete-confirm').classList.remove('hidden'));
+        document.getElementById('unit-del-no').addEventListener('click', () => document.getElementById('unit-delete-confirm').classList.add('hidden'));
+        document.getElementById('unit-del-yes').addEventListener('click', () => {
+          state.units = state.units.filter((x) => x.id !== u.id);
+          state.unitActive = state.units[0] ? state.units[0].id : null;
+          saveUnits(); renderUnits(); showToast('Unit deleted.', 'info');
+        });
+        main.querySelectorAll('[data-utab]').forEach((b) => b.addEventListener('click', () => { state.unitTab = b.dataset.utab; renderUnits(); }));
+
+        if (state.unitTab === 'docs') renderUnitDocs(u);
+        else if (state.unitTab === 'obs') renderUnitObs(u);
+        else renderUnitOverview(u);
+      }
+
+      function downloadBlob(blob, name) {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      }
+      function csvCell(v) { const t = String(v ?? ''); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }
+      function downloadCsv(rows, name) { downloadBlob(new Blob(['﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv' }), name); }
+
+      function unitFormHtml(u) {
+        const v = (k) => escapeHtml((u && u[k]) || '');
+        const fyOpts = (sel) => FY_LIST.map((f) => `<option ${sel === f ? 'selected' : ''}>${f}</option>`).join('');
+        const fld = (label, inner, cls = '') => `<div class="${cls}"><label class="block text-xs font-medium t-text-sec mb-1">${label}</label>${inner}</div>`;
+        return `<div class="p-4 sm:p-6 max-w-3xl space-y-4">
+          <h2 class="text-lg font-bold">${u ? 'Edit unit details' : 'Add an audit unit'}</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${fld('Trade name', `<input id="uf-trade" class="codex-input text-sm" value="${v('tradeName')}" />`)}
+            ${fld('Legal name *', `<input id="uf-legal" class="codex-input text-sm" value="${v('legalName')}" />`)}
+            ${fld('GSTIN', `<input id="uf-gstin" maxlength="15" class="codex-input text-sm font-mono uppercase" value="${v('gstin')}" placeholder="15 characters" />`)}
+            ${fld('Category', `<input id="uf-cat" class="codex-input text-sm" value="${v('category')}" placeholder="LARGE / MEDIUM / SMALL" />`)}
+            ${fld('Audit period: from FY', `<select id="uf-from" class="codex-input text-sm">${fyOpts((u && u.fyFrom) || '2021-22')}</select>`)}
+            ${fld('Audit period: to FY', `<select id="uf-to" class="codex-input text-sm">${fyOpts((u && u.fyTo) || '2024-25')}</select>`)}
+            ${fld('Allocated on', `<input id="uf-alloc" type="date" class="codex-input text-sm" value="${v('allocDate')}" />`)}
+            ${fld('ADT-01 date', `<input id="uf-adt" type="date" class="codex-input text-sm" value="${v('adt01Date')}" />`)}
+            ${fld('Audit commenced on (Sec 65(6))', `<input id="uf-comm" type="date" class="codex-input text-sm" value="${v('commenceDate')}" />`)}
+            ${fld('Circle / Group', `<input id="uf-group" class="codex-input text-sm" value="${v('group')}" />`)}
+            ${fld('Notes (risk flags, contact person, anything else)', `<textarea id="uf-notes" rows="3" class="codex-input text-sm">${v('notes')}</textarea>`, 'sm:col-span-2')}
+          </div>
+          ${u ? '' : `<div class="t-surface border t-border rounded-xl p-3 space-y-2">
+            <div class="text-xs font-semibold">Import the document list into this unit</div>
+            <div class="flex flex-wrap gap-4 text-xs t-text-sec">
+              <label class="flex items-center gap-1.5"><input id="uf-st-pull" type="checkbox" checked class="accent-indigo-500" /> Data to pull yourself</label>
+              <label class="flex items-center gap-1.5"><input id="uf-st-call" type="checkbox" checked class="accent-indigo-500" /> Documents to call for</label>
+              <label class="flex items-center gap-1.5"><input id="uf-st-verify" type="checkbox" checked class="accent-indigo-500" /> Verify at visit / closing</label>
+              <label class="flex items-center gap-1.5"><input id="uf-nodes" type="checkbox" class="accent-indigo-500" /> Also issue-specific documents</label>
+            </div>
+            <p class="text-[11px] t-text-muted">You can import more later, add your own documents, or mark any item "Not applicable".</p>
+          </div>`}
+          <div class="flex gap-2">
+            <button id="uf-save" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium">${u ? 'Save' : 'Create unit'}</button>
+            ${state.units.length ? `<button id="uf-cancel" class="px-4 py-2 rounded-lg t-elevated border t-border t-hover text-sm">Cancel</button>` : ''}
+          </div>
+        </div>`;
+      }
+      function bindUnitForm(u) {
+        const g = (id) => document.getElementById(id);
+        g('uf-gstin').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase(); });
+        if (g('uf-cancel')) g('uf-cancel').addEventListener('click', () => { state.unitEditing = false; renderUnits(); });
+        g('uf-save').addEventListener('click', () => {
+          const legal = g('uf-legal').value.trim(), trade = g('uf-trade').value.trim();
+          if (!legal && !trade) { showToast('Enter at least the legal or trade name.', 'error'); return; }
+          const gstin = g('uf-gstin').value.trim().toUpperCase();
+          if (gstin && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) { showToast('GSTIN format looks wrong (15 characters).', 'error'); return; }
+          let from = g('uf-from').value, to = g('uf-to').value;
+          if (FY_LIST.indexOf(from) > FY_LIST.indexOf(to)) [from, to] = [to, from];
+          const data = { legalName: legal, tradeName: trade, gstin, category: g('uf-cat').value.trim(), fyFrom: from, fyTo: to,
+            allocDate: g('uf-alloc').value, adt01Date: g('uf-adt').value, commenceDate: g('uf-comm').value, group: g('uf-group').value.trim(), notes: g('uf-notes').value.trim() };
+          if (u) { Object.assign(u, data); showToast('Unit updated.', 'success'); }
+          else {
+            const nu = { id: uid(), createdAt: new Date().toISOString(), stage: 'Desk review', docs: [], obs: [], ...data };
+            const stages = ['pull', 'call', 'verify'].filter((x) => g('uf-st-' + x).checked);
+            const n = importDocsIntoUnit(nu, stages, g('uf-nodes').checked);
+            state.units.push(nu); state.unitActive = nu.id; state.unitTab = n ? 'docs' : 'overview';
+            showToast(`Unit created with ${n} documents.`, 'success');
+          }
+          state.unitEditing = false; saveUnits(); renderUnits();
+        });
+      }
+
+      function renderUnitOverview(u) {
+        const body = document.getElementById('unit-tab-body');
+        const today = parseD(isoToday());
+        const c = parseD(u.commenceDate);
+        const row = (label, ms, sub = '') => `<tr class="border-t t-border"><td class="px-3 py-2 t-text-sec">${label}</td><td class="px-3 py-2">${ms == null ? '<span class="t-text-muted">-</span>' : limCell(ms, sub)}</td></tr>`;
+        const fys = u.fyFrom ? FY_LIST.slice(FY_LIST.indexOf(u.fyFrom), FY_LIST.indexOf(u.fyTo) + 1) : [];
+        const prevFrom = document.getElementById('lim-from').value, prevTo = document.getElementById('lim-to').value;
+        let lim = [];
+        if (fys.length) { document.getElementById('lim-from').value = fys[0]; document.getElementById('lim-to').value = fys[fys.length - 1]; lim = limitRows(); document.getElementById('lim-from').value = prevFrom; document.getElementById('lim-to').value = prevTo; }
+        body.innerHTML = `<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div class="t-surface border t-border rounded-xl overflow-hidden">
+            <div class="px-4 py-2.5 border-b t-border text-sm font-semibold">Key dates</div>
+            <table class="w-full text-xs">
+              <tr class="border-t t-border"><td class="px-3 py-2 t-text-sec">Allocated</td><td class="px-3 py-2 font-mono">${u.allocDate ? fmtD(parseD(u.allocDate)) : '-'}</td></tr>
+              <tr class="border-t t-border"><td class="px-3 py-2 t-text-sec">ADT-01 issued</td><td class="px-3 py-2 font-mono">${u.adt01Date ? fmtD(parseD(u.adt01Date)) : '-'}</td></tr>
+              <tr class="border-t t-border"><td class="px-3 py-2 t-text-sec">Audit commenced</td><td class="px-3 py-2 font-mono">${c != null ? fmtD(c) : '<span class="t-text-muted">not entered</span>'}</td></tr>
+              ${row('Complete within 3 months (Sec 65(6))', c != null ? addMonths(c, 3) : null)}
+              ${row('Latest, with the 6-month extension', c != null ? addMonths(c, 9) : null)}
+            </table>
+          </div>
+          <div class="t-surface border t-border rounded-xl overflow-hidden">
+            <div class="px-4 py-2.5 border-b t-border text-sm font-semibold">Time limits for the audit period</div>
+            ${lim.length ? `<table class="w-full text-xs"><thead class="t-elevated"><tr class="text-left"><th class="px-3 py-2">FY</th><th class="px-3 py-2">Regime</th><th class="px-3 py-2">SCN by (non-fraud)</th><th class="px-3 py-2">SCN by (fraud)</th></tr></thead>
+              <tbody>${lim.map((r) => `<tr class="border-t t-border align-top"><td class="px-3 py-2 font-mono font-semibold">${r.fy}</td><td class="px-3 py-2">${r.regime}</td><td class="px-3 py-2">${limCell(r.scnNF)}</td><td class="px-3 py-2">${r.regime === 'Sec 74A' ? '<span class="t-text-muted">same (74A)</span>' : limCell(r.scnF)}</td></tr>`).join('')}</tbody></table>
+              <p class="px-3 py-2 text-[10.5px] t-text-muted">From the Calculators tab presets (GSTR-9 due dates can be edited there).</p>` : '<p class="p-3 text-xs t-text-muted">Enter the audit period in Edit details.</p>'}
+          </div>
+          <div class="t-surface border t-border rounded-xl p-4 xl:col-span-2">
+            <div class="text-sm font-semibold mb-1">Notes</div>
+            <div class="text-xs t-text-sec whitespace-pre-wrap">${escapeHtml(u.notes || 'No notes.')}</div>
+          </div>
+        </div>`;
+      }
+
+      function filteredUnitDocs(u) {
+        const q = state.unitDocSearch.toLowerCase().trim();
+        return u.docs.filter((d) => {
+          if (state.unitDocStatus === 'OPEN' && UNIT_DONE.has(d.status)) return false;
+          if (state.unitDocStatus !== 'ALL' && state.unitDocStatus !== 'OPEN' && d.status !== state.unitDocStatus) return false;
+          if (q && ![d.text, d.section, d.remarks, d.status].join(' ').toLowerCase().includes(q)) return false;
+          return true;
+        });
+      }
+
+      function renderUnitDocs(u) {
+        const body = document.getElementById('unit-tab-body');
+        const docs = filteredUnitDocs(u);
+        const counts = {}; u.docs.forEach((d) => { counts[d.status] = (counts[d.status] || 0) + 1; });
+        const selCount = Object.values(state.unitDocSel).filter(Boolean).length;
+        const statusOpts = (cur) => Object.keys(UNIT_DOC_STATUS).map((x) => `<option ${cur === x ? 'selected' : ''}>${x}</option>`).join('');
+        const groups = [];
+        docs.forEach((d) => { let g = groups.find((x) => x.title === d.section); if (!g) { g = { title: d.section, items: [] }; groups.push(g); } g.items.push(d); });
+        body.innerHTML = `
+          <div class="t-surface border t-border rounded-xl p-3 flex flex-wrap items-center gap-2">
+            <input id="ud-search" value="${escapeHtml(state.unitDocSearch)}" placeholder="Search documents or remarks..." class="codex-input text-xs !w-auto min-w-[200px] flex-1" />
+            <select id="ud-filter" class="codex-input text-xs !w-auto">
+              <option value="ALL">All (${u.docs.length})</option>
+              <option value="OPEN" ${state.unitDocStatus === 'OPEN' ? 'selected' : ''}>Open: not received</option>
+              ${Object.keys(UNIT_DOC_STATUS).map((x) => `<option value="${x}" ${state.unitDocStatus === x ? 'selected' : ''}>${x} (${counts[x] || 0})</option>`).join('')}
+            </select>
+            <button id="ud-requisition" title="Copies the 'call for' documents not yet requested as a numbered list, then lets you mark them Requested" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium">Copy requisition (not yet requested)</button>
+            <button id="ud-reminder" class="px-3 py-1.5 rounded-lg t-elevated border t-border t-hover text-xs t-text-sec">Copy reminder (awaited)</button>
+            <button id="ud-csv" class="px-3 py-1.5 rounded-lg t-elevated border t-border t-hover text-xs t-text-sec">Download Excel (CSV)</button>
+            <button id="ud-import" class="px-3 py-1.5 rounded-lg t-elevated border t-border t-hover text-xs t-text-sec">Import more from list</button>
+          </div>
+          <div id="ud-import-panel" class="hidden t-surface border t-border rounded-xl p-3 mt-2 space-y-2 text-xs">
+            <div class="flex flex-wrap gap-4 t-text-sec">
+              <label class="flex items-center gap-1.5"><input id="ui-pull" type="checkbox" checked class="accent-indigo-500" /> Data to pull yourself</label>
+              <label class="flex items-center gap-1.5"><input id="ui-call" type="checkbox" checked class="accent-indigo-500" /> Documents to call for</label>
+              <label class="flex items-center gap-1.5"><input id="ui-verify" type="checkbox" checked class="accent-indigo-500" /> Verify at visit / closing</label>
+              <label class="flex items-center gap-1.5"><input id="ui-nodes" type="checkbox" class="accent-indigo-500" /> Issue-specific documents</label>
+            </div>
+            <p class="t-text-muted">Only documents not already in this unit are added; your statuses and remarks are kept.</p>
+            <button id="ui-go" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium">Import</button>
+          </div>
+          <div id="ud-reqconfirm" class="hidden mt-2 p-3 rounded-lg border border-indigo-500/40 bg-indigo-500/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="ud-reqconfirm-text"></span>
+            <span class="flex gap-2 items-center"><input id="ud-reqdate" type="date" value="${isoToday()}" class="codex-input !py-1 text-xs !w-auto" /><button id="ud-req-yes" class="px-3 py-1 rounded bg-indigo-600 text-white">Mark as Requested</button><button id="ud-req-no" class="px-3 py-1 rounded t-elevated border t-border">Not now</button></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 mt-3 text-xs">
+            <label class="flex items-center gap-1.5 t-text-sec"><input id="ud-selall" type="checkbox" class="accent-indigo-500" /> Select all shown</label>
+            <span id="ud-selcount" class="t-text-muted">${selCount} selected</span>
+            <select id="ud-bulk-status" class="codex-input !py-1 text-xs !w-auto">${statusOpts('Received')}</select>
+            <input id="ud-bulk-date" type="date" value="${isoToday()}" class="codex-input !py-1 text-xs !w-auto" />
+            <button id="ud-bulk" class="px-3 py-1 rounded-lg t-elevated border t-border t-hover" ${selCount ? '' : 'disabled'}>Apply to selected</button>
+            <span class="ml-auto"></span>
+            <input id="ud-new" placeholder="Add your own document..." class="codex-input !py-1 text-xs !w-auto min-w-[240px]" />
+            <button id="ud-add" class="px-3 py-1 rounded-lg t-elevated border t-border t-hover">Add</button>
+          </div>
+          <div class="mt-3 space-y-4">
+            ${groups.length ? groups.map((g) => `
+              <div class="t-surface border t-border rounded-xl overflow-hidden">
+                <div class="px-4 py-2 border-b t-border text-xs font-semibold">${escapeHtml(g.title || 'Other')} <span class="t-text-muted font-normal">(${g.items.length})</span></div>
+                <div class="overflow-x-auto"><table class="w-full text-xs"><tbody>
+                ${g.items.map((d) => `
+                  <tr class="border-t t-border align-top ${UNIT_DONE.has(d.status) ? 'opacity-60' : ''}">
+                    <td class="px-3 py-2 w-6"><input type="checkbox" data-ud-sel="${d.id}" ${state.unitDocSel[d.id] ? 'checked' : ''} class="accent-indigo-500" /></td>
+                    <td class="px-2 py-2 min-w-[260px]">
+                      <div class="leading-snug ${d.status === 'Received' ? 'line-through' : ''}">${escapeHtml(d.text)}</div>
+                      ${d.format ? `<div class="text-[10px] font-mono t-text-muted mt-0.5">Columns: ${escapeHtml(d.format)}</div>` : ''}
+                      <div class="text-[10px] t-text-muted mt-0.5">${(DOC_STAGES[d.stage] || DOC_STAGES.call).label}${d.custom ? ' · added by you' : ''}</div>
+                    </td>
+                    <td class="px-2 py-2"><select data-ud="${d.id}" data-f="status" class="codex-input !py-1 text-xs !w-auto border ${UNIT_DOC_STATUS[d.status] || ''}">${statusOpts(d.status)}</select></td>
+                    <td class="px-2 py-2"><div class="text-[10px] t-text-muted">Requested</div><input type="date" data-ud="${d.id}" data-f="requestedOn" value="${escapeHtml(d.requestedOn)}" class="codex-input !py-1 text-xs w-32" /></td>
+                    <td class="px-2 py-2"><div class="text-[10px] t-text-muted">Received</div><input type="date" data-ud="${d.id}" data-f="receivedOn" value="${escapeHtml(d.receivedOn)}" class="codex-input !py-1 text-xs w-32" /></td>
+                    <td class="px-2 py-2 min-w-[180px]"><input data-ud="${d.id}" data-f="remarks" value="${escapeHtml(d.remarks)}" placeholder="Remarks / file name" class="codex-input !py-1 text-xs" /></td>
+                    <td class="px-2 py-2"><button data-ud-del="${d.id}" title="Remove from this unit" class="t-text-muted hover:text-rose-400">&times;</button></td>
+                  </tr>`).join('')}
+                </tbody></table></div>
+              </div>`).join('') : `<div class="text-center py-12 t-text-muted text-sm">${u.docs.length ? 'No documents match the filter.' : 'No documents yet. Use "Import more from list" or add your own.'}</div>`}
+          </div>`;
+
+        const g = (id) => document.getElementById(id);
+        g('ud-search').addEventListener('input', (e) => { state.unitDocSearch = e.target.value; const pos = e.target.selectionStart; renderUnitDocs(u); const el = g('ud-search'); el.focus(); el.setSelectionRange(pos, pos); });
+        g('ud-filter').addEventListener('change', (e) => { state.unitDocStatus = e.target.value; renderUnitDocs(u); });
+        g('ud-import').addEventListener('click', () => g('ud-import-panel').classList.toggle('hidden'));
+        g('ui-go').addEventListener('click', () => {
+          const stages = ['pull', 'call', 'verify'].filter((x) => g('ui-' + x).checked);
+          const n = importDocsIntoUnit(u, stages, g('ui-nodes').checked);
+          saveUnits(); renderUnits(); showToast(n ? `${n} document(s) added.` : 'Nothing new to add.', 'info');
+        });
+        // per-row edits
+        body.querySelectorAll('[data-ud]').forEach((inp) => inp.addEventListener('change', () => {
+          const d = u.docs.find((x) => x.id === inp.dataset.ud); if (!d) return;
+          d[inp.dataset.f] = inp.value;
+          if (inp.dataset.f === 'status') {
+            if (d.status === 'Requested' && !d.requestedOn) d.requestedOn = isoToday();
+            if ((d.status === 'Received' || d.status === 'Partly received') && !d.receivedOn) d.receivedOn = isoToday();
+          }
+          if (inp.dataset.f === 'receivedOn' && d.receivedOn && (d.status === 'Not requested' || d.status === 'Requested')) d.status = 'Received';
+          if (inp.dataset.f === 'requestedOn' && d.requestedOn && d.status === 'Not requested') d.status = 'Requested';
+          saveUnits();
+          if (inp.dataset.f !== 'remarks') renderUnits();
+        }));
+        body.querySelectorAll('[data-ud-del]').forEach((b) => b.addEventListener('click', () => {
+          u.docs = u.docs.filter((x) => x.id !== b.dataset.udDel); delete state.unitDocSel[b.dataset.udDel]; saveUnits(); renderUnits();
+        }));
+        const syncSel = () => {
+          const n = Object.values(state.unitDocSel).filter(Boolean).length;
+          g('ud-selcount').textContent = `${n} selected`;
+          g('ud-bulk').disabled = !n;
+          g('ud-selall').checked = docs.length > 0 && docs.every((d) => state.unitDocSel[d.id]);
+        };
+        body.querySelectorAll('[data-ud-sel]').forEach((cb) => cb.addEventListener('change', () => { state.unitDocSel[cb.dataset.udSel] = cb.checked; syncSel(); }));
+        g('ud-selall').checked = docs.length > 0 && docs.every((d) => state.unitDocSel[d.id]);
+        g('ud-selall').addEventListener('change', (e) => {
+          docs.forEach((d) => { state.unitDocSel[d.id] = e.target.checked; });
+          body.querySelectorAll('[data-ud-sel]').forEach((cb) => { cb.checked = e.target.checked; });
+          syncSel();
+        });
+        g('ud-bulk').addEventListener('click', () => {
+          const stt = g('ud-bulk-status').value, dt = g('ud-bulk-date').value;
+          u.docs.forEach((d) => {
+            if (!state.unitDocSel[d.id]) return;
+            d.status = stt;
+            if (stt === 'Requested') d.requestedOn = d.requestedOn || dt;
+            if (stt === 'Received' || stt === 'Partly received') d.receivedOn = dt;
+          });
+          state.unitDocSel = {}; saveUnits(); renderUnits(); showToast(`Marked ${stt}.`, 'success');
+        });
+        const addOwn = () => {
+          const t = g('ud-new').value.trim(); if (!t) return;
+          u.docs.push({ id: uid(), srcId: '', section: 'Added for this unit', text: t, stage: 'call', format: '', nodes: [], status: 'Not requested', requestedOn: '', receivedOn: '', remarks: '', custom: true });
+          saveUnits(); renderUnits();
+        };
+        g('ud-add').addEventListener('click', addOwn);
+        g('ud-new').addEventListener('keydown', (e) => { if (e.key === 'Enter') addOwn(); });
+
+        // requisition / reminder
+        const numbered = (items) => {
+          let n = 0; const out = [];
+          const secs = []; items.forEach((d) => { let s2 = secs.find((x) => x.t === d.section); if (!s2) { s2 = { t: d.section, items: [] }; secs.push(s2); } s2.items.push(d); });
+          secs.forEach((s2) => { out.push((s2.t || '').replace(/^[A-K]\.\s*/, '')); s2.items.forEach((d) => out.push(`${++n}. ${d.text}${d.format ? ` (columns: ${d.format})` : ''}`)); out.push(''); });
+          return out.join('\n').trim();
+        };
+        g('ud-requisition').addEventListener('click', () => {
+          const items = u.docs.filter((d) => d.stage === 'call' && d.status === 'Not requested');
+          if (!items.length) { showToast('No "call for" documents left to request.', 'info'); return; }
+          copyToClipboard(`Documents / information to be furnished for each financial year from ${u.fyFrom || ''} to ${u.fyTo || ''} (registers in Excel, figures as numbers):\n\n` + numbered(items), 'Requisition list copied!');
+          g('ud-reqconfirm-text').textContent = `${items.length} documents copied. Mark them as Requested on:`;
+          g('ud-reqconfirm').classList.remove('hidden');
+          g('ud-req-yes').onclick = () => { const dt = g('ud-reqdate').value || isoToday(); items.forEach((d) => { d.status = 'Requested'; d.requestedOn = dt; }); saveUnits(); renderUnits(); showToast(`${items.length} marked Requested.`, 'success'); };
+          g('ud-req-no').onclick = () => g('ud-reqconfirm').classList.add('hidden');
+        });
+        g('ud-reminder').addEventListener('click', () => {
+          const items = u.docs.filter((d) => d.status === 'Requested' || d.status === 'Partly received');
+          if (!items.length) { showToast('Nothing awaited from the taxpayer.', 'info'); return; }
+          copyToClipboard(`The following documents, called for earlier, are still awaited:\n\n` + numbered(items.map((d) => ({ ...d, text: d.text + (d.requestedOn ? ` [called for on ${fmtD(parseD(d.requestedOn))}]` : '') + (d.status === 'Partly received' ? ' [partly received]' : '') }))), 'Reminder list copied!');
+        });
+        g('ud-csv').addEventListener('click', () => {
+          const rows = [['Sl', 'Section', 'Document', 'Stage', 'Columns required', 'Status', 'Requested on', 'Received on', 'Remarks']]
+            .concat(u.docs.map((d, i) => [i + 1, d.section, d.text, (DOC_STAGES[d.stage] || DOC_STAGES.call).label, d.format, d.status, d.requestedOn ? fmtD(parseD(d.requestedOn)) : '', d.receivedOn ? fmtD(parseD(d.receivedOn)) : '', d.remarks]));
+          downloadCsv(rows, `${(u.tradeName || u.legalName || 'unit').replace(/[^A-Za-z0-9 _-]/g, '').trim()} document tracker.csv`);
+        });
+      }
+
+      function renderUnitObs(u) {
+        const body = document.getElementById('unit-tab-body');
+        const nodes = [...state.nodes].sort((a, b) => a.title.localeCompare(b.title));
+        const fys = u.fyFrom ? FY_LIST.slice(FY_LIST.indexOf(u.fyFrom), FY_LIST.indexOf(u.fyTo) + 1) : FY_LIST;
+        const byStatus = {}; (u.obs || []).forEach((o) => { byStatus[o.status] = (byStatus[o.status] || 0) + (parseFloat(o.tax) || 0); });
+        body.innerHTML = `
+          <div class="t-surface border t-border rounded-xl p-3 flex flex-wrap items-end gap-2">
+            <div class="flex-1 min-w-[240px]"><label class="block text-[11px] t-text-muted mb-1">Issue (from the codex) or leave blank</label>
+              <select id="uo-node" class="codex-input text-xs"><option value="">Other / not in codex</option>${nodes.map((n) => `<option value="${escapeHtml(n.id)}" ${state.unitObsNode === n.id ? 'selected' : ''}>${escapeHtml(n.title)}</option>`).join('')}</select></div>
+            <button id="uo-add" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium">+ Add observation</button>
+            <label class="flex items-center gap-1.5 text-[11px] t-text-sec"><input id="uo-withdocs" type="checkbox" checked class="accent-indigo-500" /> also add its documents to the tracker</label>
+            <button id="uo-csv" class="ml-auto px-3 py-2 rounded-lg t-elevated border t-border t-hover text-xs t-text-sec">Download Excel (CSV)</button>
+          </div>
+          <div class="flex flex-wrap gap-2 mt-3 text-[11px]">${UNIT_OBS_STATUS.filter((x) => byStatus[x] != null).map((x) => `<span class="px-2 py-1 rounded-full t-elevated border t-border">${x}: <strong>Rs.${inr(byStatus[x])}</strong></span>`).join('')}</div>
+          <div class="mt-3 t-surface border t-border rounded-xl overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="t-elevated"><tr class="text-left"><th class="px-3 py-2">#</th><th class="px-3 py-2">Observation</th><th class="px-3 py-2">FY</th><th class="px-3 py-2 text-right">Tax (Rs.)</th><th class="px-3 py-2">Status</th><th class="px-3 py-2">DRC-03 ARN / date</th><th class="px-3 py-2">Remarks</th><th></th></tr></thead>
+              <tbody>${(u.obs || []).length ? u.obs.map((o, i) => {
+                const n = state.nodes.find((x) => x.id === o.nodeId);
+                return `<tr class="border-t t-border align-top ${o.status === 'Dropped' ? 'opacity-50' : ''}">
+                  <td class="px-3 py-2 t-text-muted">${i + 1}</td>
+                  <td class="px-3 py-2 min-w-[240px]"><input data-uo="${o.id}" data-f="title" value="${escapeHtml(o.title)}" class="codex-input !py-1 text-xs" />
+                    ${n ? `<button data-uo-node="${escapeHtml(n.id)}" class="mt-1 text-[10px] text-indigo-400 hover:underline">Open issue: ${escapeHtml(n.title)}</button>` : ''}</td>
+                  <td class="px-3 py-2"><select data-uo="${o.id}" data-f="fy" class="codex-input !py-1 text-xs !w-auto"><option value="">All / multiple</option>${fys.map((f) => `<option ${o.fy === f ? 'selected' : ''}>${f}</option>`).join('')}</select></td>
+                  <td class="px-3 py-2"><input data-uo="${o.id}" data-f="tax" value="${escapeHtml(o.tax)}" class="codex-input !py-1 text-xs text-right font-mono w-28" /></td>
+                  <td class="px-3 py-2"><select data-uo="${o.id}" data-f="status" class="codex-input !py-1 text-xs !w-auto">${UNIT_OBS_STATUS.map((x) => `<option ${o.status === x ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
+                  <td class="px-3 py-2"><input data-uo="${o.id}" data-f="drc03" value="${escapeHtml(o.drc03)}" class="codex-input !py-1 text-xs w-40" /></td>
+                  <td class="px-3 py-2 min-w-[180px]"><input data-uo="${o.id}" data-f="remarks" value="${escapeHtml(o.remarks)}" class="codex-input !py-1 text-xs" /></td>
+                  <td class="px-3 py-2"><button data-uo-del="${o.id}" class="t-text-muted hover:text-rose-400">&times;</button></td>
+                </tr>`; }).join('') : `<tr><td colspan="8" class="text-center py-10 t-text-muted">No observations yet.</td></tr>`}</tbody>
+            </table>
+          </div>
+          <p class="text-[10.5px] t-text-muted mt-2">Totals exclude dropped observations. Tax only; work interest in the Calculators tab.</p>`;
+        const g = (id) => document.getElementById(id);
+        g('uo-node').addEventListener('change', (e) => { state.unitObsNode = e.target.value; });
+        g('uo-add').addEventListener('click', () => {
+          const n = state.nodes.find((x) => x.id === g('uo-node').value);
+          u.obs = u.obs || [];
+          u.obs.push({ id: uid(), nodeId: n ? n.id : '', title: n ? n.title : 'New observation', fy: '', tax: '', status: 'Under examination', drc03: '', remarks: '' });
+          let added = 0;
+          if (n && g('uo-withdocs').checked) {
+            const have = new Set(u.docs.map((d) => d.text.toLowerCase().trim()));
+            (n.documents_to_call || []).forEach((t) => {
+              if (have.has(t.toLowerCase().trim())) return;
+              u.docs.push({ id: uid(), srcId: docKey(t), section: `For observation: ${n.title}`, text: t, stage: 'call', format: '', nodes: [n.id], status: 'Not requested', requestedOn: '', receivedOn: '', remarks: '' });
+              added++;
+            });
+          }
+          saveUnits(); renderUnits(); if (added) showToast(`${added} document(s) added to the tracker.`, 'success');
+        });
+        body.querySelectorAll('[data-uo]').forEach((inp) => inp.addEventListener('change', () => {
+          const o = u.obs.find((x) => x.id === inp.dataset.uo); if (!o) return;
+          o[inp.dataset.f] = inp.dataset.f === 'tax' ? inp.value.replace(/[^\d.-]/g, '') : inp.value;
+          saveUnits(); if (['tax', 'status'].includes(inp.dataset.f)) renderUnits();
+        }));
+        body.querySelectorAll('[data-uo-del]').forEach((b) => b.addEventListener('click', () => { u.obs = u.obs.filter((x) => x.id !== b.dataset.uoDel); saveUnits(); renderUnits(); }));
+        body.querySelectorAll('[data-uo-node]').forEach((b) => b.addEventListener('click', () => selectAndInspectNode(b.dataset.uoNode, false)));
+        g('uo-csv').addEventListener('click', () => {
+          const rows = [['Sl', 'Observation', 'Issue in codex', 'FY', 'Tax (Rs.)', 'Status', 'DRC-03', 'Remarks']]
+            .concat((u.obs || []).map((o, i) => [i + 1, o.title, (state.nodes.find((x) => x.id === o.nodeId) || {}).title || '', o.fy, o.tax, o.status, o.drc03, o.remarks]));
+          downloadCsv(rows, `${(u.tradeName || u.legalName || 'unit').replace(/[^A-Za-z0-9 _-]/g, '').trim()} observations.csv`);
+        });
       }
 
       /* -----------------------------------------------------------------
@@ -6183,6 +6674,24 @@ IMPORTANT: Cross-link using my existing Codex Node IDs wherever relevant:
         document.getElementById('check-filter-pillar').addEventListener('change', (e) => { state.checkPillar = e.target.value; renderChecklist(); });
         document.getElementById('check-filter-industry').addEventListener('change', (e) => { state.checkIndustry = e.target.value; renderChecklist(); });
         document.getElementById('check-filter-status').addEventListener('change', (e) => { state.checkStatus = e.target.value; renderChecklist(); });
+
+        // Units
+        loadUnits();
+        document.getElementById('unit-add').addEventListener('click', () => { state.unitEditing = 'new'; renderUnits(); });
+        document.getElementById('unit-import-btn').addEventListener('click', () => document.getElementById('unit-import-file').click());
+        document.getElementById('unit-import-file').addEventListener('change', async (e) => {
+          const f = e.target.files && e.target.files[0]; e.target.value = '';
+          if (!f) return;
+          try {
+            const j = JSON.parse(await f.text());
+            const nu = j && j.type === 'gst-audit-codex-unit' ? j.unit : null;
+            if (!nu || !Array.isArray(nu.docs)) throw new Error('Not a unit backup file.');
+            const existing = state.units.findIndex((x) => x.id === nu.id);
+            if (existing >= 0) state.units[existing] = nu; else state.units.push(nu);
+            state.unitActive = nu.id; state.unitEditing = false; saveUnits(); renderUnits();
+            showToast(existing >= 0 ? 'Unit replaced with the imported copy.' : 'Unit imported.', 'success');
+          } catch (err) { showToast('Import failed: ' + err.message, 'error'); }
+        });
 
         // Returns view
         document.getElementById('ret-search').addEventListener('input', (e) => { state.retSearch = e.target.value; state.retFocus = null; renderReturns(); });
