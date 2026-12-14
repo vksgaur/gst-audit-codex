@@ -250,6 +250,14 @@
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
         <span>Documents</span>
       </button>
+      <button data-view="returns" class="view-tab px-2.5 sm:px-3.5 py-1 rounded-md text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+        <span>Returns</span>
+      </button>
+      <button data-view="calc" class="view-tab px-2.5 sm:px-3.5 py-1 rounded-md text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h2M12 19h4"/></svg>
+        <span>Calculators</span>
+      </button>
     </nav>
 
     <!-- Right: Search, Add Node, GitHub Sync, Prompt, Theme -->
@@ -450,6 +458,140 @@
         <div class="h-1.5 rounded-full t-elevated overflow-hidden"><div id="docs-progress-bar" class="h-full bg-indigo-500 transition-all" style="width:0%"></div></div>
       </div>
       <div id="docs-list" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5"></div>
+    </section>
+
+    <!-- ===============================================================
+         VIEW 5: RETURN TABLE MAP
+         =============================================================== -->
+    <section id="view-returns" class="hidden flex-1 flex-col overflow-hidden">
+      <div class="t-surface border-b t-border px-4 py-3 flex flex-wrap items-center gap-2.5 shrink-0">
+        <div id="ret-pills" class="flex flex-wrap gap-1.5"></div>
+        <div class="relative flex-1 min-w-[200px] max-w-sm ml-auto">
+          <svg class="w-4 h-4 t-text-muted absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input id="ret-search" type="text" placeholder="Search tables, e.g. 4(D)(1), 8G, RCM..." class="codex-input pl-9" />
+        </div>
+      </div>
+      <div class="px-4 sm:px-6 pt-3 text-xs t-text-muted shrink-0">Table numbers follow the current forms. GSTR-3B Table 4 changed format in July 2022: read older returns with the earlier meanings noted under each row. Click an issue to open it.</div>
+      <div id="ret-list" class="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-4 content-start"></div>
+    </section>
+
+    <!-- ===============================================================
+         VIEW 6: CALCULATORS (Sec 50 interest, time limits)
+         =============================================================== -->
+    <section id="view-calc" class="hidden flex-1 flex-col overflow-hidden">
+      <div class="t-surface border-b t-border px-4 py-3 flex flex-wrap items-center gap-2 shrink-0">
+        <button data-calc-tab="interest" class="calc-tab px-3 py-1.5 rounded-lg text-xs font-medium border t-border">Interest (Sec 50)</button>
+        <button data-calc-tab="limits" class="calc-tab px-3 py-1.5 rounded-lg text-xs font-medium border t-border">Time limits</button>
+        <span class="text-[11px] t-text-muted ml-auto">Working aids only. Check the dates and rates against the notifications before they go into a para or SCN.</span>
+      </div>
+
+      <!-- Interest calculator -->
+      <div id="calc-interest" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        <div class="t-surface border t-border rounded-xl p-4 grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Nature of default</label>
+            <select id="int-mode" class="codex-input text-xs">
+              <option value="50-1">Tax short / late paid: Sec 50(1)</option>
+              <option value="50-3">ITC wrongly availed and utilised: Sec 50(3)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Rate (% p.a.)</label>
+            <input id="int-rate" type="number" step="0.01" value="18" class="codex-input text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">GSTR-3B due day</label>
+            <select id="int-dueday" class="codex-input text-xs">
+              <option value="20">20th (monthly filer)</option>
+              <option value="22">22nd (QRMP, incl. Tamil Nadu)</option>
+              <option value="24">24th (QRMP, other States)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Interest up to (default payment date)</label>
+            <input id="int-upto" type="date" class="codex-input text-xs" />
+          </div>
+          <div class="flex gap-2">
+            <button id="int-add" class="px-3 py-2 rounded-lg t-elevated border t-border t-hover text-xs font-medium">+ Row</button>
+            <button id="int-clear" class="px-3 py-2 rounded-lg t-elevated border t-border t-hover text-xs font-medium t-text-sec">Clear</button>
+          </div>
+        </div>
+        <details class="t-surface border t-border rounded-xl p-4">
+          <summary class="text-xs font-medium cursor-pointer">Paste rows from Excel</summary>
+          <p class="text-[11px] t-text-muted mt-2">One row per line, tab or comma separated: <span class="font-mono">period, tax amount[, interest from][, interest up to]</span>. Period may be <span class="font-mono">2023-04</span>, <span class="font-mono">04-2023</span>, <span class="font-mono">Apr-2023</span>, or a whole FY like <span class="font-mono">2022-23</span> (interest then runs from the due date of the March return, the minimum when months are unknown). Dates as dd-mm-yyyy or yyyy-mm-dd.</p>
+          <textarea id="int-paste" rows="4" class="codex-input font-mono text-xs mt-2" placeholder="2023-04	125000&#10;2023-05	80000	&#10;2022-23	217008"></textarea>
+          <button id="int-paste-btn" class="mt-2 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium">Add pasted rows</button>
+        </details>
+        <div class="t-surface border t-border rounded-xl overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead class="t-elevated">
+              <tr class="text-left">
+                <th class="px-3 py-2">#</th><th class="px-3 py-2">Period / FY</th><th class="px-3 py-2">FY</th><th class="px-3 py-2 text-right">Tax (Rs.)</th>
+                <th class="px-3 py-2">Interest from</th><th class="px-3 py-2">Interest up to</th><th class="px-3 py-2 text-right">Days</th><th class="px-3 py-2 text-right">Interest (Rs.)</th><th class="px-3 py-2"></th>
+              </tr>
+            </thead>
+            <tbody id="int-body"></tbody>
+            <tfoot id="int-foot"></tfoot>
+          </table>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="int-copy" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium">Copy table for Excel</button>
+          <span id="int-warn" class="text-[11px] text-amber-400"></span>
+        </div>
+        <div class="text-[11px] t-text-muted leading-relaxed space-y-1">
+          <p><strong>Method:</strong> interest = tax x rate x days / 365, where days run from the day after the "from" date up to and including the "up to" date. For Sec 50(1) the "from" date defaults to the GSTR-3B due date of the month (the 20th, 22nd or 24th of the next month). For Sec 50(3) enter the date of utilisation under Rule 88B(3) (when the credit-ledger balance fell below the wrongly availed amount); the default is the same due date.</p>
+          <p><strong>Not applied automatically:</strong> COVID-period reduced rates and waivers for Feb to Jul 2020 returns; the Sec 50(1) proviso (interest only on the cash portion of a late return); the Sec 50(3) rule that interest arises only to the extent credit was utilised.</p>
+        </div>
+      </div>
+
+      <!-- Time-limit calculator -->
+      <div id="calc-limits" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        <div class="t-surface border t-border rounded-xl p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">From FY</label>
+            <select id="lim-from" class="codex-input text-xs"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">To FY</label>
+            <select id="lim-to" class="codex-input text-xs"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Days-left counted from</label>
+            <input id="lim-today" type="date" class="codex-input text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium t-text-sec mb-1">Audit commenced on (Sec 65(6))</label>
+            <input id="lim-commence" type="date" class="codex-input text-xs" />
+          </div>
+        </div>
+        <div id="lim-audit" class="text-xs"></div>
+        <div class="t-surface border t-border rounded-xl overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead class="t-elevated">
+              <tr class="text-left">
+                <th class="px-3 py-2">FY</th>
+                <th class="px-3 py-2">GSTR-9 due date<br><span class="font-normal t-text-muted">(editable)</span></th>
+                <th class="px-3 py-2">Regime</th>
+                <th class="px-3 py-2">Last date for SCN<br><span class="font-normal t-text-muted">non-fraud (73 / 74A)</span></th>
+                <th class="px-3 py-2">Last date for order<br><span class="font-normal t-text-muted">non-fraud</span></th>
+                <th class="px-3 py-2">Last date for SCN<br><span class="font-normal t-text-muted">fraud (74)</span></th>
+                <th class="px-3 py-2">Last date for order<br><span class="font-normal t-text-muted">fraud</span></th>
+                <th class="px-3 py-2">Sec 16(4) ITC /<br>Sec 34(2) CN limit</th>
+              </tr>
+            </thead>
+            <tbody id="lim-body"></tbody>
+          </table>
+        </div>
+        <div class="flex flex-wrap gap-2 items-center">
+          <button id="lim-copy" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium">Copy table for Excel</button>
+        </div>
+        <div class="text-[11px] t-text-muted leading-relaxed space-y-1">
+          <p><strong>Up to FY 2023-24:</strong> Sec 73 order within 3 years of the GSTR-9 due date, SCN at least 3 months before that; Sec 74 order within 5 years, SCN at least 6 months before. Sec 168A extensions of Sec 73 orders: FY 2017-18 to 31.12.2023 (N.9/2023-CT); FY 2018-19 to 30.04.2024 and FY 2019-20 to 31.08.2024 (N.56/2023-CT, challenged in some High Courts). SCN dates are counted back exactly 3 or 6 months, which can be a day or two earlier than published month-end tables (e.g. 30.01.2024 here vs 31.01.2024 for FY 2018-19); the earlier date is the safe one.</p>
+          <p><strong>FY 2024-25 onwards (Sec 74A):</strong> one SCN limit of 42 months from the GSTR-9 due date for fraud and non-fraud cases; order within 12 months of the SCN, extendable by 6 months. The order dates shown assume the SCN is issued on the last day.</p>
+          <p><strong>Penalty if paid:</strong> Sec 73: nil before SCN or within 30 days of it, otherwise 10% or Rs.10,000, whichever is higher. Sec 74: 15% before SCN, 25% within 30 days of SCN, 50% within 30 days of order, otherwise 100%. Sec 74A: non-fraud nil if paid within 60 days of SCN, otherwise 10% or Rs.10,000; fraud 15% before SCN, 25% within 60 days of SCN, 50% within 60 days of order, otherwise 100%.</p>
+          <p><strong>Sec 16(4) / Sec 34(2):</strong> FY 2021-22 onwards, 30 November of the next FY (or the date GSTR-9 is filed, if earlier). FY 2017-18 to 2020-21: ITC claimed in a return filed up to 30.11.2021 is protected by Sec 16(5). Due dates are presets: change any cell if a State-specific extension applied (FY 2017-18 varied by State).</p>
+        </div>
+      </div>
     </section>
 
     <!-- ===============================================================
@@ -1445,6 +1587,753 @@
         ]
       };
 
+      const RETURN_MAP = [
+        {
+          "ret": "GSTR-1",
+          "code": "4",
+          "title": "B2B supplies (incl. reverse-charge supplies)",
+          "holds": "Invoice-level supplies to registered persons, with recipient GSTIN, POS, rate and tax.",
+          "compare": [
+            "Sales register (B2B rows)",
+            "Recipient's GSTR-2A/2B",
+            "GSTR-3B Table 3.1(a)"
+          ],
+          "traps": [
+            "Recipient GSTIN state code vs POS vs tax head (wrong-head tax)",
+            "Invoice date in an earlier month than the return period (belated reporting: Sec 50(1) interest)",
+            "Distinct-person (branch) invoices sit here too"
+          ],
+          "nodes": [
+            "gstr1-vs-3b-short-payment",
+            "tax-charged-wrong-head",
+            "belated-invoice-reporting-interest",
+            "inter-branch-stock-transfer"
+          ]
+        },
+        {
+          "ret": "GSTR-1",
+          "code": "5",
+          "title": "B2C Large (inter-State B2C above threshold)",
+          "holds": "Invoice-level inter-State supplies to unregistered persons above the B2CL limit.",
+          "compare": [
+            "Sales register",
+            "GSTR-3B Table 3.2"
+          ],
+          "traps": [
+            "Concessional rates (5% to institutions) often appear here",
+            "POS must be the buyer's State; IGST only"
+          ],
+          "nodes": [
+            "concessional-supply-research-institutions",
+            "tax-charged-wrong-head"
+          ]
+        },
+        {
+          "ret": "GSTR-1",
+          "code": "6A / 6B / 6C",
+          "title": "Exports, SEZ supplies (SEWP / SEWOP), deemed exports",
+          "holds": "Zero-rated supplies with or without payment of IGST, with shipping bill / SEZ details.",
+          "compare": [
+            "GSTR-3B Table 3.1(b)",
+            "LUT, shipping bills, BRC/FIRC, SEZ endorsements",
+            "GSTR-9 Tables 4C/4D/5A/5B"
+          ],
+          "traps": [
+            "SEWOP without SEZ officer's endorsement for authorised operations",
+            "Tools that do not recognise SEWP/SEWOP codes throw false GSTR-1 vs 3B gaps",
+            "0.1% merchant-export supplies are NOT here: they are taxable B2B (Table 4)"
+          ],
+          "nodes": [
+            "sez-supplies-zero-rated",
+            "export-realization-rule-96a",
+            "merchant-export-0-1-percent"
+          ]
+        },
+        {
+          "ret": "GSTR-1",
+          "code": "7",
+          "title": "B2C Small",
+          "holds": "Rate-wise and State-wise consolidated B2C supplies.",
+          "compare": [
+            "Sales register (B2C)",
+            "GSTR-3B Table 3.1(a), 3.2"
+          ],
+          "traps": [
+            "Inter-State B2CS with CGST+SGST (wrong head)"
+          ],
+          "nodes": [
+            "tax-charged-wrong-head",
+            "books-vs-returns-turnover"
+          ]
+        },
+        {
+          "ret": "GSTR-1",
+          "code": "8",
+          "title": "Nil-rated, exempt and non-GST supplies",
+          "holds": "Outward supplies attracting no tax.",
+          "compare": [
+            "GSTR-3B Table 3.1(c), 3.1(e)",
+            "GSTR-9 Tables 5D-5F"
+          ],
+          "traps": [
+            "Drives Rule 42/43 reversal: if this is nil but the accounts show interest, dividend, securities or land sales, ask why"
+          ],
+          "nodes": [
+            "rule-42-43-common-credit"
+          ]
+        },
+        {
+          "ret": "GSTR-1",
+          "code": "9A / 9B / 9C",
+          "title": "Amendments and credit / debit notes (CDNR, CDNUR)",
+          "holds": "Amended invoices; credit and debit notes issued, with original invoice reference (optional on portal since Sept 2020).",
+          "compare": [
+            "Credit-note register",
+            "Recipients' 2A/2B CDNR and their ITC reversal",
+            "GSTR-9 Tables 4I-4L"
+          ],
+          "traps": [
+            "Credit notes in 9B but not in the sales / CN register",
+            "Notes after the Sec 34(2) time limit",
+            "From 01.10.2025 output tax can be reduced only if the recipient reversed ITC"
+          ],
+          "nodes": [
+            "credit-notes-issued-credibility",
+            "valuation-related-party-discounts"
+          ]
+        },
+        {
+          "ret": "GSTR-1",
+          "code": "11",
+          "title": "Advances received / adjusted",
+          "holds": "Tax on advances for services and their later adjustment.",
+          "compare": [
+            "Advances ledger",
+            "GSTR-9 Table 4F"
+          ],
+          "traps": [
+            "Advances for services left untaxed (Sec 13)"
+          ],
+          "nodes": [
+            "books-vs-returns-turnover"
+          ]
+        },
+        {
+          "ret": "GSTR-1",
+          "code": "12",
+          "title": "HSN-wise summary of outward supplies",
+          "holds": "HSN, quantity, value and tax.",
+          "compare": [
+            "Rate schedule in force on each date",
+            "GSTR-9 Table 17"
+          ],
+          "traps": [
+            "Same HSN at two or more rates",
+            "Rate changes during the period",
+            "Use suppliers' Table 12 to screen their HSN profile"
+          ],
+          "nodes": [
+            "hsn-rate-change-check",
+            "supplier-hsn-mismatch-itc"
+          ]
+        },
+        {
+          "ret": "GSTR-1",
+          "code": "13",
+          "title": "Documents issued",
+          "holds": "Invoice series ranges, total, cancelled.",
+          "compare": [
+            "Sales register series",
+            "E-way bills"
+          ],
+          "traps": [
+            "Gaps and cancelled invoices in stock-transfer and sales series"
+          ],
+          "nodes": [
+            "inter-branch-stock-transfer",
+            "books-vs-returns-turnover"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "3.1(a)",
+          "title": "Outward taxable supplies (other than zero-rated, nil, exempt)",
+          "holds": "Self-assessed taxable outward supplies and tax.",
+          "compare": [
+            "GSTR-1 Tables 4, 5, 7, 9, 10, 11 (net)",
+            "GSTR-9 Table 4",
+            "Books turnover"
+          ],
+          "traps": [
+            "GSTR-1 higher than 3B = tax declared but not paid (Sec 75(12), Rule 88C)",
+            "Compare month-wise AND FY-wise, head-wise"
+          ],
+          "nodes": [
+            "gstr1-vs-3b-short-payment",
+            "sec-75-12-rule-88c",
+            "books-vs-returns-turnover"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "3.1(b)",
+          "title": "Zero-rated supplies",
+          "holds": "Exports and SEZ supplies.",
+          "compare": [
+            "GSTR-1 Tables 6A, 6B",
+            "Shipping bills, LUT"
+          ],
+          "traps": [
+            "Supplies shown here without LUT/endorsement"
+          ],
+          "nodes": [
+            "sez-supplies-zero-rated",
+            "export-realization-rule-96a"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "3.1(c) / 3.1(e)",
+          "title": "Nil-rated, exempt and non-GST outward supplies",
+          "holds": "",
+          "compare": [
+            "GSTR-1 Table 8",
+            "GSTR-9 Tables 5D-5F"
+          ],
+          "traps": [
+            "Basis of Rule 42/43; zero-rated must NOT be counted here"
+          ],
+          "nodes": [
+            "rule-42-43-common-credit"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "3.1(d)",
+          "title": "Inward supplies liable to reverse charge",
+          "holds": "RCM tax payable (must be paid in cash).",
+          "compare": [
+            "RCM register; freight, legal, rent, director-fee, foreign-service ledgers",
+            "Tables 4(A)(2) + 4(A)(3)",
+            "GSTR-9 Table 4G"
+          ],
+          "traps": [
+            "RCM ITC in 4(A)(2)+(3) higher than RCM paid in 3.1(d)",
+            "Paid through credit ledger instead of cash"
+          ],
+          "nodes": [
+            "rcm-domestic-hotspots",
+            "rcm-freight-gta",
+            "rcm-import-of-services"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "3.2",
+          "title": "Inter-State supplies to unregistered, composition and UIN holders",
+          "holds": "POS-wise inter-State B2C.",
+          "compare": [
+            "GSTR-1 Tables 5, 7"
+          ],
+          "traps": [
+            "POS mismatch (wrong head)"
+          ],
+          "nodes": [
+            "tax-charged-wrong-head"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "4(A)(1)",
+          "title": "ITC: Import of goods",
+          "holds": "IGST paid on bills of entry.",
+          "compare": [
+            "2A/2B IMPG and IMPGSEZ",
+            "Taxpayer's BOE list; ICEGATE",
+            "GSTR-9 Tables 6E, 8G-8I"
+          ],
+          "traps": [
+            "Courier / forwarder invoices (already in 4(A)(5)) added again",
+            "BOE in another State's GSTIN",
+            "Feed gaps: verify BOE copies before quantifying",
+            "GSTR-9 8G is self-declared"
+          ],
+          "nodes": [
+            "boe-not-in-2a-documents",
+            "import-itc-double-claim-4a1-4a5",
+            "boe-itc-time-bar"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "4(A)(2)",
+          "title": "ITC: Import of services",
+          "holds": "RCM paid on import of services.",
+          "compare": [
+            "3.1(d)",
+            "Form 15CA/15CB, AIS 15CC"
+          ],
+          "traps": [
+            "Must not exceed RCM actually paid"
+          ],
+          "nodes": [
+            "rcm-import-of-services"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "4(A)(3)",
+          "title": "ITC: Inward supplies liable to RCM (other than imports)",
+          "holds": "",
+          "compare": [
+            "3.1(d)",
+            "RCM register"
+          ],
+          "traps": [
+            "Must not exceed RCM actually paid; claimable only after payment"
+          ],
+          "nodes": [
+            "rcm-domestic-hotspots",
+            "rcm-freight-gta"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "4(A)(4)",
+          "title": "ITC: Inward supplies from ISD",
+          "holds": "",
+          "compare": [
+            "2B ISD sheet"
+          ],
+          "traps": [
+            "Negative ISD differential belongs in 4(B)(2)"
+          ],
+          "nodes": [
+            "excess-itc-2b-vs-3b"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "4(A)(5)",
+          "title": "ITC: All other ITC",
+          "holds": "Domestic B2B ITC (net of supplier credit notes).",
+          "compare": [
+            "2B B2B + B2BA net of CDNR",
+            "ITC register",
+            "GSTR-9 Table 6B, 8A"
+          ],
+          "traps": [
+            "Claim above 2B (Sec 16(2)(aa))",
+            "Suppliers cancelled / not filing 3B",
+            "Supplier credit notes not netted",
+            "Head-wise mismatch (IGST vs CGST+SGST)",
+            "Other-State CGST/SGST (hotels, events)"
+          ],
+          "nodes": [
+            "excess-itc-2b-vs-3b",
+            "itc-cancelled-supplier",
+            "supplier-3b-not-filed",
+            "supplier-credit-notes-itc-reversal",
+            "supplier-debit-notes-verification",
+            "itc-taken-wrong-head",
+            "supplier-hsn-mismatch-itc"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "4(B)(1)",
+          "title": "ITC reversed: Rules 38, 42, 43 and Sec 17(5) (permanent)",
+          "holds": "Permanent reversals (format from July 2022).",
+          "compare": [
+            "GSTR-9 Table 7",
+            "Blocked-credit ledgers, exempt turnover, loss/write-off notes"
+          ],
+          "traps": [
+            "Nil for five years is itself a flag",
+            "Before the July 2022 format change, blocked credit went to 4(D)(1) as 'ineligible' and was never claimed; read the old and new formats differently"
+          ],
+          "nodes": [
+            "sec-17-5-blocked-credits",
+            "rule-42-43-common-credit",
+            "loss-of-stock-natural-calamity",
+            "stock-write-off-obsolescence",
+            "itc-reversal"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "4(B)(2)",
+          "title": "ITC reversed: Others (temporary)",
+          "holds": "Rule 37 (180 days), Rule 37A, negative ISD, ITC held back.",
+          "compare": [
+            "Creditors ageing; payment dates",
+            "2B 'ITC reversal' (Rule 37A) sheet"
+          ],
+          "traps": [
+            "Reclaims of these come back via 4(A)(5) and 4(D)(1)"
+          ],
+          "nodes": [
+            "rule-37-180-days",
+            "supplier-3b-not-filed",
+            "itc-reversal"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "4(D)(1)",
+          "title": "ITC reclaimed (earlier reversed in 4(B)(2))",
+          "holds": "Disclosure of reclaimed ITC included in 4(A)(5).",
+          "compare": [
+            "Earlier 4(B)(2) reversals"
+          ],
+          "traps": [
+            "Already inside 4(A)(5): counting it again in GSTR-9 Table 6 double counts",
+            "Before July 2022 this row meant 'ineligible ITC u/s 17(5)'"
+          ],
+          "nodes": [
+            "excess-itc-2b-vs-3b",
+            "rule-37-180-days"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "4(D)(2)",
+          "title": "Ineligible ITC: Sec 16(4) and POS restrictions",
+          "holds": "Information only: ITC the 2B marks as not available.",
+          "compare": [
+            "2B 'ITC not available' sheet"
+          ],
+          "traps": [
+            "Disclosure, not a deduction from 4(C)",
+            "Look here for time-barred BOEs and other-State CGST/SGST"
+          ],
+          "nodes": [
+            "boe-itc-time-bar",
+            "itc-taken-wrong-head"
+          ]
+        },
+        {
+          "ret": "GSTR-3B",
+          "code": "5.1 / 6.1",
+          "title": "Interest, late fee and payment of tax",
+          "holds": "Interest declared; tax paid by cash and credit.",
+          "compare": [
+            "Electronic cash and credit ledgers",
+            "DRC-03s"
+          ],
+          "traps": [
+            "Sec 50(1) proviso: interest on late returns runs on the cash-paid portion",
+            "DRC-03 interest worked from the wrong month"
+          ],
+          "nodes": [
+            "sec-50-interest",
+            "drc-03-voluntary-payment-check",
+            "belated-invoice-reporting-interest"
+          ]
+        },
+        {
+          "ret": "GSTR-2B",
+          "code": "B2B / B2BA / CDNR",
+          "title": "Supplier invoices, amendments and notes",
+          "holds": "Auto-drafted ITC from suppliers' GSTR-1/IFF, with IMS actions from Oct 2024.",
+          "compare": [
+            "3B 4(A)(5)",
+            "ITC register"
+          ],
+          "traps": [
+            "Rejected / pending IMS documents",
+            "Credit notes must reduce ITC"
+          ],
+          "nodes": [
+            "excess-itc-2b-vs-3b",
+            "supplier-credit-notes-itc-reversal",
+            "supplier-debit-notes-verification"
+          ]
+        },
+        {
+          "ret": "GSTR-2B",
+          "code": "IMPG / IMPGSEZ",
+          "title": "Import of goods (from ICEGATE)",
+          "holds": "BOE-wise IGST from Customs.",
+          "compare": [
+            "3B 4(A)(1)",
+            "BOE list"
+          ],
+          "traps": [
+            "Feed can miss genuine BOEs (courier, amendments)"
+          ],
+          "nodes": [
+            "boe-not-in-2a-documents"
+          ]
+        },
+        {
+          "ret": "GSTR-2B",
+          "code": "ITC not available",
+          "title": "Ineligible ITC flagged by the portal",
+          "holds": "Sec 16(4) time-barred and POS-restricted ITC.",
+          "compare": [
+            "3B 4(D)(2)"
+          ],
+          "traps": [
+            "Should not appear in 4(A)"
+          ],
+          "nodes": [
+            "itc-taken-wrong-head",
+            "boe-itc-time-bar"
+          ]
+        },
+        {
+          "ret": "GSTR-2B",
+          "code": "ITC reversal (Rule 37A)",
+          "title": "Supplier filed GSTR-1 but not 3B",
+          "holds": "Auto-drafted reversal amounts.",
+          "compare": [
+            "3B 4(B)(2)"
+          ],
+          "traps": [
+            "Reversal due by 30 November of the next FY"
+          ],
+          "nodes": [
+            "supplier-3b-not-filed"
+          ]
+        },
+        {
+          "ret": "GSTR-9",
+          "code": "4",
+          "title": "Supplies on which tax is payable",
+          "holds": "4A B2C, 4B B2B, 4C/4D zero-rated with payment, 4E deemed exports, 4F advances, 4G RCM inward, 4I-4L notes and amendments.",
+          "compare": [
+            "3B 3.1(a),(b),(d)",
+            "GSTR-1 totals"
+          ],
+          "traps": [
+            "Table 4G (RCM inward) vs 3.1(d) and the RCM register"
+          ],
+          "nodes": [
+            "gstr1-vs-3b-short-payment",
+            "rcm-domestic-hotspots"
+          ]
+        },
+        {
+          "ret": "GSTR-9",
+          "code": "5",
+          "title": "Supplies on which tax is not payable",
+          "holds": "5A/5B zero-rated without payment, 5C RCM outward, 5D exempt, 5E nil, 5F non-GST.",
+          "compare": [
+            "GSTR-1 Tables 6, 8",
+            "Rule 42 working"
+          ],
+          "traps": [
+            "Use 5D-5F (not zero-rated) for Rule 42/43"
+          ],
+          "nodes": [
+            "rule-42-43-common-credit",
+            "sez-supplies-zero-rated"
+          ]
+        },
+        {
+          "ret": "GSTR-9",
+          "code": "6",
+          "title": "ITC availed during the year",
+          "holds": "6A total per 3B; 6B inward (inputs / capital goods / services); 6C-6D RCM; 6E import of goods; 6F import of services; 6G ISD; 6H reclaimed; 6J difference.",
+          "compare": [
+            "3B 4(A)",
+            "ITC register"
+          ],
+          "traps": [
+            "6H reclaims already sit in 3B 4(A)(5): do not add twice",
+            "6E vs 8G-8I for import IGST"
+          ],
+          "nodes": [
+            "excess-itc-2b-vs-3b",
+            "import-itc-double-claim-4a1-4a5"
+          ]
+        },
+        {
+          "ret": "GSTR-9",
+          "code": "7",
+          "title": "ITC reversed",
+          "holds": "7A Rule 37, 7B Rule 39, 7C Rule 42, 7D Rule 43, 7E Sec 17(5), 7F-7G TRAN, 7H other.",
+          "compare": [
+            "3B 4(B)",
+            "Ledger-wise blocked credit"
+          ],
+          "traps": [
+            "7E nil with vehicle, club, food or insurance ledgers in the TB",
+            "7A nil with old creditors"
+          ],
+          "nodes": [
+            "sec-17-5-blocked-credits",
+            "rule-37-180-days",
+            "loss-of-stock-natural-calamity",
+            "stock-write-off-obsolescence"
+          ]
+        },
+        {
+          "ret": "GSTR-9",
+          "code": "8",
+          "title": "Other ITC information",
+          "holds": "8A ITC per 2A/2B; 8B per 6B+6H; 8C availed next year; 8D difference; 8E-8F not availed / ineligible; 8G IGST paid on imports; 8H availed (6E); 8I difference.",
+          "compare": [
+            "2A/2B",
+            "9C Table 12"
+          ],
+          "traps": [
+            "8D positive = ITC above 2A/2B",
+            "8G is self-declared: test against IMPG and BOEs"
+          ],
+          "nodes": [
+            "excess-itc-2b-vs-3b",
+            "boe-not-in-2a-documents"
+          ]
+        },
+        {
+          "ret": "GSTR-9",
+          "code": "9 / 14",
+          "title": "Tax paid; differential tax paid on annual return",
+          "holds": "Tax payable vs paid (cash/credit); additional tax paid through DRC-03.",
+          "compare": [
+            "Cash and credit ledgers",
+            "DRC-03s"
+          ],
+          "traps": [
+            "Differential tax paid without interest"
+          ],
+          "nodes": [
+            "drc-03-voluntary-payment-check",
+            "sec-50-interest"
+          ]
+        },
+        {
+          "ret": "GSTR-9",
+          "code": "10 / 11 / 12 / 13",
+          "title": "Transactions of this FY declared in the next FY's returns",
+          "holds": "Supplies, ITC reversals and ITC of this year reported up to the cut-off of the next year.",
+          "compare": [
+            "Next FY's 3B (April to November)"
+          ],
+          "traps": [
+            "Table 13 ITC claimed after the Sec 16(4) limit",
+            "Table 10/11 amendments reducing tax"
+          ],
+          "nodes": [
+            "boe-itc-time-bar",
+            "credit-notes-issued-credibility"
+          ]
+        },
+        {
+          "ret": "GSTR-9",
+          "code": "17 / 18",
+          "title": "HSN summary of outward and inward supplies",
+          "holds": "",
+          "compare": [
+            "GSTR-1 Table 12"
+          ],
+          "traps": [
+            "Inward HSNs unrelated to the business (blocked / non-business ITC)"
+          ],
+          "nodes": [
+            "hsn-rate-change-check",
+            "supplier-hsn-mismatch-itc"
+          ]
+        },
+        {
+          "ret": "GSTR-9C",
+          "code": "5 / 6",
+          "title": "Turnover: audited financial statements vs GSTR-9",
+          "holds": "Turnover per AFS with adjustments (unbilled revenue, advances, deemed supply, credit notes, discounts, etc.); unreconciled difference and reasons.",
+          "compare": [
+            "Audited financials, trial balance",
+            "Form 26AS / AIS"
+          ],
+          "traps": [
+            "Read every reason in Table 6: they are often admissions",
+            "Multi-GSTIN PAN: the AFS covers all States"
+          ],
+          "nodes": [
+            "books-vs-returns-turnover",
+            "form-26as-itr-recon",
+            "inter-branch-stock-transfer"
+          ]
+        },
+        {
+          "ret": "GSTR-9C",
+          "code": "7 / 8",
+          "title": "Taxable turnover reconciliation",
+          "holds": "Annual turnover less exempt/nil/non-GST, zero-rated and RCM supplies = taxable turnover; difference and reasons.",
+          "compare": [
+            "GSTR-9 Tables 4 and 5"
+          ],
+          "traps": [
+            "Check what the taxpayer actually put in 7B: exports / SEZ there made a Rule 42 para wrong",
+            "Zero-rated belongs in 7C"
+          ],
+          "nodes": [
+            "rule-42-43-common-credit",
+            "sez-supplies-zero-rated"
+          ]
+        },
+        {
+          "ret": "GSTR-9C",
+          "code": "9 / 10 / 11",
+          "title": "Rate-wise tax paid reconciliation",
+          "holds": "Tax payable by rate per books vs paid; unreconciled amount and additional tax payable.",
+          "compare": [
+            "HSN / rate-wise sales register"
+          ],
+          "traps": [
+            "Rate-wise gaps point to wrong rates or concessions"
+          ],
+          "nodes": [
+            "hsn-rate-change-check",
+            "gstr1-vs-3b-short-payment"
+          ]
+        },
+        {
+          "ret": "GSTR-9C",
+          "code": "12 / 13",
+          "title": "ITC: financial statements vs GSTR-9",
+          "holds": "12A ITC per AFS; 12B ITC of earlier FY claimed this year; 12C ITC of this FY to be claimed later; 12F unreconciled.",
+          "compare": [
+            "ITC ledgers",
+            "GSTR-9 Table 6"
+          ],
+          "traps": [
+            "Ask for the invoice-wise lists behind 12B / 12C",
+            "Late claims: Sec 16(4)"
+          ],
+          "nodes": [
+            "excess-itc-2b-vs-3b",
+            "boe-itc-time-bar"
+          ]
+        },
+        {
+          "ret": "GSTR-9C",
+          "code": "14 / 15 / 16",
+          "title": "ITC on expenses in the financial statements",
+          "holds": "Expense-head-wise ITC; unreconciled ITC and tax payable on it.",
+          "compare": [
+            "Trial balance expense ledgers"
+          ],
+          "traps": [
+            "ITC on blocked expense heads (vehicles, food, club, CSR)"
+          ],
+          "nodes": [
+            "sec-17-5-blocked-credits",
+            "supplier-hsn-mismatch-itc"
+          ]
+        }
+      ];
+
+      // GSTR-9 due dates (presets; editable in the Time-limits table)
+      const GSTR9_DUE = {
+        '2017-18': '2020-02-05', '2018-19': '2020-12-31', '2019-20': '2021-03-31', '2020-21': '2022-02-28',
+        '2021-22': '2022-12-31', '2022-23': '2023-12-31', '2023-24': '2024-12-31', '2024-25': '2025-12-31',
+        '2025-26': '2026-12-31', '2026-27': '2027-12-31'
+      };
+      // Sec 168A extensions of the Sec 73(10) order date
+      const SEC73_ORDER_EXT = { '2017-18': '2023-12-31', '2018-19': '2024-04-30', '2019-20': '2024-08-31' };
+
       const DOC_STAGES = {
         pull:   { label: 'Pull yourself',  badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/40' },
         call:   { label: 'Call for',       badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/40' },
@@ -1466,7 +2355,8 @@
         CHECKS: 'gst_codex_checklist_v1',
         GH: 'gst_codex_github_cfg_v1',
         THEME: 'gst_codex_theme_v1',
-        DOCS: 'gst_codex_documents_v1'
+        DOCS: 'gst_codex_documents_v1',
+        CALC: 'gst_codex_calc_v1'
       };
 
       const DEFAULT_CODEX = [
@@ -3402,6 +4292,14 @@
         docsStage: 'ALL',
         docsShow: 'ALL',
         docsIncludeNodes: true,
+        // Returns view
+        retFilter: 'ALL',
+        retSearch: '',
+        retFocus: null,
+        // Calculators
+        calcTab: 'interest',
+        intRows: [],
+        limDue: {},
         // Command Palette
         cmdIndex: 0,
         cmdMatches: [],
@@ -3736,7 +4634,7 @@
          ----------------------------------------------------------------- */
       function switchView(viewName) {
         state.activeView = viewName;
-        ['graph', 'cards', 'checklist', 'documents'].forEach((v) => {
+        ['graph', 'cards', 'checklist', 'documents', 'returns', 'calc'].forEach((v) => {
           const sec = document.getElementById(`view-${v}`);
           if (v === viewName) {
             sec.classList.remove('hidden');
@@ -3761,6 +4659,10 @@
           renderChecklist();
         } else if (viewName === 'documents') {
           renderDocuments();
+        } else if (viewName === 'returns') {
+          renderReturns();
+        } else if (viewName === 'calc') {
+          renderCalc();
         }
       }
 
@@ -3772,6 +4674,7 @@
         if (state.activeView === 'cards') renderCards();
         if (state.activeView === 'checklist') renderChecklist();
         if (state.activeView === 'documents') renderDocuments();
+        if (state.activeView === 'returns') renderReturns();
         if (state.selectedNodeId) openInspector(state.selectedNodeId);
       }
 
@@ -4204,6 +5107,16 @@
             </div>
           ` : ''}
 
+          <!-- Return tables that test this issue -->
+          ${(() => {
+            const rt = RETURN_MAP.filter((r) => r.nodes.includes(node.id));
+            if (!rt.length) return '';
+            return `<div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider t-text-muted mb-2">Where it shows in the returns</h3>
+              <div class="flex flex-wrap gap-1.5">${rt.map((r) => `<button data-ret-jump="${escapeHtml(r.ret + '|' + r.code)}" class="px-2 py-1 rounded-md text-[11px] font-mono t-elevated border t-border t-hover text-sky-400">${escapeHtml(r.ret + ' ' + r.code)}</button>`).join('')}</div>
+            </div>`;
+          })()}
+
           <!-- Books to Check -->
           ${(node.books_to_check && node.books_to_check.length) ? `
             <div>
@@ -4274,6 +5187,15 @@
           </div>
         `;
 
+        bodyEl.querySelectorAll('[data-ret-jump]').forEach((b) => b.addEventListener('click', () => {
+          const [ret] = b.dataset.retJump.split('|');
+          state.retFocus = b.dataset.retJump;
+          state.retFilter = ret;
+          state.retSearch = '';
+          document.getElementById('ret-search').value = '';
+          clearSelection();
+          switchView('returns');
+        }));
         const copyDocsBtn = document.getElementById('btn-copy-docs');
         if (copyDocsBtn) {
           copyDocsBtn.addEventListener('click', () => copyToClipboard(node.documents_to_call.map((x, i) => `${i + 1}. ${x}`).join('\n'), 'Document list copied!'));
@@ -4571,6 +5493,283 @@
         const w = window.open('', '_blank');
         if (!w) { showToast('Allow pop-ups to print the list.', 'error'); return; }
         w.document.write(html); w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+      }
+
+      /* -----------------------------------------------------------------
+         10c. VIEW 5: RETURN TABLE MAP
+         ----------------------------------------------------------------- */
+      function renderReturns() {
+        const rets = ['ALL', ...Array.from(new Set(RETURN_MAP.map((r) => r.ret)))];
+        document.getElementById('ret-pills').innerHTML = rets.map((r) => {
+          const n = r === 'ALL' ? RETURN_MAP.length : RETURN_MAP.filter((x) => x.ret === r).length;
+          const on = state.retFilter === r;
+          return `<button data-ret-pill="${r}" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${on ? 'bg-indigo-600 border-indigo-500 text-white' : 't-elevated t-border t-text-sec t-hover'}">${r === 'ALL' ? 'All returns' : r} <span class="opacity-70">${n}</span></button>`;
+        }).join('');
+        document.querySelectorAll('[data-ret-pill]').forEach((b) => b.addEventListener('click', () => { state.retFilter = b.dataset.retPill; state.retFocus = null; renderReturns(); }));
+
+        const q = state.retSearch.toLowerCase().trim();
+        const nodeMap = new Map(state.nodes.map((n) => [n.id, n]));
+        const items = RETURN_MAP.filter((r) => {
+          if (state.retFilter !== 'ALL' && r.ret !== state.retFilter) return false;
+          if (!q) return true;
+          const hay = [r.ret, r.code, r.title, r.holds, ...r.compare, ...r.traps, ...r.nodes.map((id) => (nodeMap.get(id) || {}).title || id)].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+        const list = document.getElementById('ret-list');
+        if (!items.length) { list.innerHTML = `<div class="col-span-full text-center py-16 t-text-muted text-sm">No return tables match.</div>`; return; }
+        list.innerHTML = items.map((r) => {
+          const key = r.ret + '|' + r.code;
+          const focus = state.retFocus === key;
+          return `<article id="ret-${slugify(key)}" class="t-surface border ${focus ? 'border-indigo-500 ring-2 ring-indigo-500/40' : 't-border'} rounded-xl p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-mono text-sky-400">${escapeHtml(r.ret)} · Table ${escapeHtml(r.code)}</div>
+                <h3 class="font-semibold text-sm leading-snug">${escapeHtml(r.title)}</h3>
+              </div>
+            </div>
+            ${r.holds ? `<p class="text-xs t-text-sec leading-relaxed">${escapeHtml(r.holds)}</p>` : ''}
+            <div>
+              <div class="text-[10px] font-semibold uppercase tracking-wider t-text-muted mb-1">Compare with</div>
+              <ul class="space-y-1">${r.compare.map((c) => `<li class="flex gap-2 text-xs t-text-sec"><span class="w-1.5 h-1.5 rounded-full bg-sky-400 mt-1.5 shrink-0"></span><span>${escapeHtml(c)}</span></li>`).join('')}</ul>
+            </div>
+            ${r.traps.length ? `<div class="p-2.5 rounded-lg amber-callout">
+              <div class="text-[10px] font-semibold uppercase tracking-wider mb-1 opacity-90">Traps / red flags</div>
+              <ul class="space-y-1">${r.traps.map((t) => `<li class="text-xs leading-relaxed">• ${escapeHtml(t)}</li>`).join('')}</ul>
+            </div>` : ''}
+            <div class="flex flex-wrap gap-1 pt-0.5">${r.nodes.map((id) => {
+              const n = nodeMap.get(id);
+              return `<button data-ret-node="${escapeHtml(id)}" class="px-1.5 py-0.5 rounded text-[10px] t-elevated border t-border t-hover t-text-sec">${escapeHtml(n ? n.title : id)}</button>`;
+            }).join('')}</div>
+          </article>`;
+        }).join('');
+        list.querySelectorAll('[data-ret-node]').forEach((b) => b.addEventListener('click', () => selectAndInspectNode(b.dataset.retNode, false)));
+        if (state.retFocus) {
+          const el = document.getElementById('ret-' + slugify(state.retFocus));
+          if (el) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+        }
+      }
+
+      /* -----------------------------------------------------------------
+         10d. VIEW 6: CALCULATORS
+         ----------------------------------------------------------------- */
+      const MS_DAY = 86400000;
+      const inr = (v) => (Math.round(v) || 0).toLocaleString('en-IN');
+      function isoToday() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+      function parseD(str) {
+        if (!str) return null;
+        const t = String(str).trim();
+        let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+        m = t.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{4})$/);
+        if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1]);
+        return null;
+      }
+      const toIso = (ms) => (ms == null ? '' : new Date(ms).toISOString().slice(0, 10));
+      const fmtD = (ms) => { if (ms == null) return ''; const d = new Date(ms); return `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${d.getUTCFullYear()}`; };
+      function addMonths(ms, n) {
+        const d = new Date(ms); const y = d.getUTCFullYear(), m = d.getUTCMonth() + n, day = d.getUTCDate();
+        const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+        return Date.UTC(y, m, Math.min(day, last));
+      }
+      const fyOf = (y, m0) => (m0 >= 3 ? `${y}-${String((y + 1) % 100).padStart(2, '0')}` : `${y - 1}-${String(y % 100).padStart(2, '0')}`);
+      const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+
+      // Returns {label, fy, due(ms), isFy}
+      function parsePeriod(p, dueDay) {
+        const t = String(p || '').trim().toLowerCase();
+        let y = null, m0 = null, m;
+        if ((m = t.match(/^(?:fy\s*)?(\d{4})-(\d{2})$/))) {
+          const a = +m[1], b = +m[2];
+          if (b === (a + 1) % 100) {
+            const fy = `${a}-${m[2]}`;
+            return { label: `FY ${fy} (total)`, fy, due: Date.UTC(a + 1, 3, dueDay), isFy: true };
+          }
+          if (b >= 1 && b <= 12) { y = a; m0 = b - 1; }
+        }
+        if (y == null && (m = t.match(/^(\d{1,2})[-/](\d{4})$/)) && +m[1] >= 1 && +m[1] <= 12) { y = +m[2]; m0 = +m[1] - 1; }
+        if (y == null && (m = t.match(/^([a-z]{3})[a-z]*[-\s/']*(\d{2,4})$/)) && MONTHS.includes(m[1])) { y = +m[2] < 100 ? 2000 + +m[2] : +m[2]; m0 = MONTHS.indexOf(m[1]); }
+        if (y == null) return null;
+        return { label: `${MONTHS[m0][0].toUpperCase()}${MONTHS[m0].slice(1)}-${y}`, fy: fyOf(y, m0), due: Date.UTC(y, m0 + 1, dueDay), isFy: false, y, m0 };
+      }
+
+      function saveCalc() {
+        try { localStorage.setItem(LS_KEYS.CALC, JSON.stringify({ intRows: state.intRows, limDue: state.limDue,
+          mode: document.getElementById('int-mode').value, rate: document.getElementById('int-rate').value,
+          dueDay: document.getElementById('int-dueday').value, upto: document.getElementById('int-upto').value,
+          limFrom: document.getElementById('lim-from').value, limTo: document.getElementById('lim-to').value,
+          commence: document.getElementById('lim-commence').value })); } catch (e) {}
+      }
+      function loadCalc() {
+        const fys = []; for (let y = 2017; y <= 2026; y++) fys.push(`${y}-${String((y + 1) % 100).padStart(2, '0')}`);
+        const opts = fys.map((f) => `<option value="${f}">${f}</option>`).join('');
+        document.getElementById('lim-from').innerHTML = opts; document.getElementById('lim-to').innerHTML = opts;
+        document.getElementById('lim-from').value = '2020-21'; document.getElementById('lim-to').value = '2024-25';
+        document.getElementById('lim-today').value = isoToday();
+        document.getElementById('int-upto').value = isoToday();
+        try {
+          const c = JSON.parse(localStorage.getItem(LS_KEYS.CALC) || 'null');
+          if (c) {
+            state.intRows = c.intRows || []; state.limDue = c.limDue || {};
+            if (c.mode) document.getElementById('int-mode').value = c.mode;
+            if (c.rate) document.getElementById('int-rate').value = c.rate;
+            if (c.dueDay) document.getElementById('int-dueday').value = c.dueDay;
+            if (c.upto) document.getElementById('int-upto').value = c.upto;
+            if (c.limFrom) document.getElementById('lim-from').value = c.limFrom;
+            if (c.limTo) document.getElementById('lim-to').value = c.limTo;
+            if (c.commence) document.getElementById('lim-commence').value = c.commence;
+          }
+        } catch (e) {}
+        if (!state.intRows.length) state.intRows = [{ period: '', tax: '', from: '', upto: '' }];
+      }
+
+      function renderCalc() {
+        document.querySelectorAll('.calc-tab').forEach((b) => {
+          const on = b.dataset.calcTab === state.calcTab;
+          b.className = `calc-tab px-3 py-1.5 rounded-lg text-xs font-medium border ${on ? 'bg-indigo-600 border-indigo-500 text-white' : 't-elevated t-border t-text-sec t-hover'}`;
+        });
+        document.getElementById('calc-interest').classList.toggle('hidden', state.calcTab !== 'interest');
+        document.getElementById('calc-limits').classList.toggle('hidden', state.calcTab !== 'limits');
+        if (state.calcTab === 'interest') renderInterest(); else renderLimits();
+      }
+
+      function computeInterestRows() {
+        const rate = parseFloat(document.getElementById('int-rate').value) || 0;
+        const dueDay = parseInt(document.getElementById('int-dueday').value, 10) || 20;
+        const uptoDefault = parseD(document.getElementById('int-upto').value);
+        return state.intRows.map((r) => {
+          const per = parsePeriod(r.period, dueDay);
+          const tax = parseFloat(String(r.tax).replace(/,/g, '')) || 0;
+          const from = parseD(r.from) ?? (per ? per.due : null);
+          const upto = parseD(r.upto) ?? uptoDefault;
+          const days = from != null && upto != null ? Math.max(0, Math.round((upto - from) / MS_DAY)) : 0;
+          const interest = tax * rate / 100 * days / 365;
+          const covid = per && !per.isFy && per.y === 2020 && per.m0 >= 1 && per.m0 <= 6;
+          return { ...r, per, taxN: tax, fromMs: from, uptoMs: upto, days, interest, covid };
+        });
+      }
+
+      function renderInterest() {
+        const rows = computeInterestRows();
+        const body = document.getElementById('int-body');
+        body.innerHTML = rows.map((r, i) => `
+          <tr class="border-t t-border">
+            <td class="px-3 py-1.5 t-text-muted">${i + 1}</td>
+            <td class="px-3 py-1.5"><input data-int="${i}" data-f="period" value="${escapeHtml(r.period)}" placeholder="2023-04 or 2022-23" class="codex-input !py-1 text-xs font-mono w-36 ${r.period && !r.per ? '!border-rose-500' : ''}" />
+              ${r.per ? `<div class="text-[10px] t-text-muted mt-0.5">${escapeHtml(r.per.label)}</div>` : ''}</td>
+            <td class="px-3 py-1.5 font-mono">${r.per ? r.per.fy : ''}</td>
+            <td class="px-3 py-1.5 text-right"><input data-int="${i}" data-f="tax" value="${escapeHtml(r.tax)}" class="codex-input !py-1 text-xs text-right font-mono w-32" /></td>
+            <td class="px-3 py-1.5"><input type="date" data-int="${i}" data-f="from" value="${escapeHtml(r.from || '')}" class="codex-input !py-1 text-xs w-36" />
+              ${!r.from && r.fromMs != null ? `<div class="text-[10px] t-text-muted mt-0.5">due date ${fmtD(r.fromMs)}</div>` : ''}</td>
+            <td class="px-3 py-1.5"><input type="date" data-int="${i}" data-f="upto" value="${escapeHtml(r.upto || '')}" class="codex-input !py-1 text-xs w-36" />
+              ${!r.upto && r.uptoMs != null ? `<div class="text-[10px] t-text-muted mt-0.5">${fmtD(r.uptoMs)}</div>` : ''}</td>
+            <td class="px-3 py-1.5 text-right font-mono">${r.days}</td>
+            <td class="px-3 py-1.5 text-right font-mono font-semibold">${inr(r.interest)}${r.covid ? ' <span title="COVID relief period" class="text-amber-400">*</span>' : ''}</td>
+            <td class="px-3 py-1.5"><button data-int-del="${i}" class="t-text-muted hover:text-rose-400" title="Remove">&times;</button></td>
+          </tr>`).join('');
+
+        // FY subtotals + grand total
+        const byFy = {};
+        rows.forEach((r) => { if (!r.per) return; const k = r.per.fy; byFy[k] = byFy[k] || { tax: 0, int: 0 }; byFy[k].tax += r.taxN; byFy[k].int += r.interest; });
+        const tTax = rows.reduce((a, r) => a + r.taxN, 0), tInt = rows.reduce((a, r) => a + r.interest, 0);
+        document.getElementById('int-foot').innerHTML = Object.keys(byFy).sort().map((fy) => `
+          <tr class="border-t t-border t-text-sec"><td></td><td class="px-3 py-1.5" colspan="2">FY ${fy} subtotal</td>
+            <td class="px-3 py-1.5 text-right font-mono">${inr(byFy[fy].tax)}</td><td colspan="3"></td>
+            <td class="px-3 py-1.5 text-right font-mono">${inr(byFy[fy].int)}</td><td></td></tr>`).join('') + `
+          <tr class="border-t-2 t-border font-semibold"><td></td><td class="px-3 py-2" colspan="2">Total</td>
+            <td class="px-3 py-2 text-right font-mono">${inr(tTax)}</td><td colspan="3"></td>
+            <td class="px-3 py-2 text-right font-mono">${inr(tInt)}</td><td></td></tr>`;
+        document.getElementById('int-warn').textContent = rows.some((r) => r.covid)
+          ? '* Feb to Jul 2020 periods: COVID-era reduced interest may apply (not computed here).' : '';
+
+        body.querySelectorAll('[data-int]').forEach((inp) => inp.addEventListener('change', () => {
+          state.intRows[+inp.dataset.int][inp.dataset.f] = inp.value; saveCalc(); renderInterest();
+        }));
+        body.querySelectorAll('[data-int-del]').forEach((b) => b.addEventListener('click', () => {
+          state.intRows.splice(+b.dataset.intDel, 1);
+          if (!state.intRows.length) state.intRows.push({ period: '', tax: '', from: '', upto: '' });
+          saveCalc(); renderInterest();
+        }));
+      }
+
+      function interestTsv() {
+        const rate = document.getElementById('int-rate').value;
+        const mode = document.getElementById('int-mode').selectedOptions[0].textContent;
+        const rows = computeInterestRows();
+        const head = ['Sl', 'Period', 'FY', 'Tax (Rs.)', 'Interest from', 'Interest up to', 'Days', `Interest @ ${rate}% (Rs.)`].join('\t');
+        const lines = rows.filter((r) => r.per || r.taxN).map((r, i) => [i + 1, r.per ? r.per.label : r.period, r.per ? r.per.fy : '', Math.round(r.taxN), fmtD(r.fromMs), fmtD(r.uptoMs), r.days, Math.round(r.interest)].join('\t'));
+        const tTax = rows.reduce((a, r) => a + r.taxN, 0), tInt = rows.reduce((a, r) => a + r.interest, 0);
+        return `${mode}\n${head}\n${lines.join('\n')}\n\tTotal\t\t${Math.round(tTax)}\t\t\t\t${Math.round(tInt)}`;
+      }
+
+      function limitRows() {
+        const fys = Array.from(document.getElementById('lim-from').options).map((o) => o.value);
+        const a = fys.indexOf(document.getElementById('lim-from').value), b = fys.indexOf(document.getElementById('lim-to').value);
+        const sel = fys.slice(Math.min(a, b), Math.max(a, b) + 1);
+        return sel.map((fy) => {
+          const y1 = +fy.slice(0, 4);
+          const due = parseD(state.limDue[fy] || GSTR9_DUE[fy]);
+          const r = { fy, due, edited: !!state.limDue[fy] };
+          if (y1 >= 2024) {
+            r.regime = 'Sec 74A';
+            r.scnNF = addMonths(due, 42); r.ordNF = addMonths(r.scnNF, 12); r.ordNFext = addMonths(r.scnNF, 18);
+            r.scnF = r.scnNF; r.ordF = r.ordNF; r.ordFext = r.ordNFext;
+          } else {
+            r.regime = 'Sec 73 / 74';
+            const base73 = addMonths(due, 36);
+            const ext = SEC73_ORDER_EXT[fy] && !state.limDue[fy] ? parseD(SEC73_ORDER_EXT[fy]) : null;
+            r.ordNF = ext && ext > base73 ? ext : base73; r.ext73 = !!(ext && ext > base73);
+            r.scnNF = addMonths(r.ordNF, -3);
+            r.ordF = addMonths(due, 60); r.scnF = addMonths(r.ordF, -6);
+          }
+          // Sec 16(4) / 34(2)
+          if (y1 >= 2021) { r.itc = Date.UTC(y1 + 1, 10, 30); r.itcNote = 'or GSTR-9 filing, if earlier'; }
+          else { r.itc = Date.UTC(2021, 10, 30); r.itcNote = 'Sec 16(5): ITC in returns filed up to this date'; }
+          return r;
+        });
+      }
+
+      function limCell(ms, sub) {
+        if (ms == null || isNaN(ms)) return '<span class="t-text-muted">-</span>';
+        const today = parseD(document.getElementById('lim-today').value) ?? Date.now();
+        const left = Math.round((ms - today) / MS_DAY);
+        const cls = left < 0 ? 'bg-rose-500/15 text-rose-400 border-rose-500/40' : left <= 90 ? 'bg-amber-500/15 text-amber-400 border-amber-500/40' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40';
+        const tag = left < 0 ? 'expired' : `${left} days left`;
+        return `<div class="font-mono">${fmtD(ms)}</div><span class="inline-block mt-0.5 px-1.5 rounded-full text-[10px] border ${cls}">${tag}</span>${sub ? `<div class="text-[10px] t-text-muted mt-0.5">${sub}</div>` : ''}`;
+      }
+
+      function renderLimits() {
+        const rows = limitRows();
+        document.getElementById('lim-body').innerHTML = rows.map((r) => `
+          <tr class="border-t t-border align-top">
+            <td class="px-3 py-2 font-mono font-semibold">${r.fy}</td>
+            <td class="px-3 py-2"><input type="date" data-lim-due="${r.fy}" value="${toIso(r.due)}" class="codex-input !py-1 text-xs w-36 ${r.edited ? '!border-indigo-500' : ''}" />
+              ${r.fy === '2017-18' ? '<div class="text-[10px] text-amber-400 mt-0.5">varied by State: check</div>' : ''}</td>
+            <td class="px-3 py-2">${r.regime}</td>
+            <td class="px-3 py-2">${limCell(r.scnNF, r.regime === 'Sec 74A' ? '42 months (all cases)' : '3 months before order date')}</td>
+            <td class="px-3 py-2">${limCell(r.ordNF, r.regime === 'Sec 74A' ? `if SCN on last day; +6 months: ${fmtD(r.ordNFext)}` : (r.ext73 ? 'extended u/s 168A' : '3 years from GSTR-9 due date'))}</td>
+            <td class="px-3 py-2">${r.regime === 'Sec 74A' ? '<span class="t-text-muted text-[11px]">same as non-fraud (74A)</span>' : limCell(r.scnF, '6 months before order date')}</td>
+            <td class="px-3 py-2">${r.regime === 'Sec 74A' ? '<span class="t-text-muted text-[11px]">same as non-fraud (74A)</span>' : limCell(r.ordF, '5 years from GSTR-9 due date')}</td>
+            <td class="px-3 py-2"><div class="font-mono">${fmtD(r.itc)}</div><div class="text-[10px] t-text-muted mt-0.5">${r.itcNote}</div></td>
+          </tr>`).join('');
+        document.querySelectorAll('[data-lim-due]').forEach((inp) => inp.addEventListener('change', () => {
+          const fy = inp.dataset.limDue;
+          if (!inp.value || inp.value === GSTR9_DUE[fy]) delete state.limDue[fy]; else state.limDue[fy] = inp.value;
+          saveCalc(); renderLimits();
+        }));
+        // Sec 65(6) audit timeline
+        const c = parseD(document.getElementById('lim-commence').value);
+        document.getElementById('lim-audit').innerHTML = c == null ? '<span class="t-text-muted">Enter the audit commencement date to see the Sec 65(6) completion dates.</span>' :
+          `<div class="t-surface border t-border rounded-xl p-3 flex flex-wrap gap-6">
+            <div><div class="text-[10px] uppercase tracking-wider t-text-muted">Commenced</div><div class="font-mono">${fmtD(c)}</div></div>
+            <div><div class="text-[10px] uppercase tracking-wider t-text-muted">Complete within 3 months</div>${limCell(addMonths(c, 3))}</div>
+            <div><div class="text-[10px] uppercase tracking-wider t-text-muted">With maximum 6-month extension</div>${limCell(addMonths(c, 9))}</div>
+          </div>`;
+      }
+
+      function limitsTsv() {
+        const rows = limitRows();
+        const head = ['FY', 'GSTR-9 due date', 'Regime', 'SCN last date (non-fraud)', 'Order last date (non-fraud)', 'SCN last date (fraud)', 'Order last date (fraud)', 'Sec 16(4) / 34(2) limit'].join('\t');
+        return head + '\n' + rows.map((r) => [r.fy, fmtD(r.due), r.regime, fmtD(r.scnNF), fmtD(r.ordNF), fmtD(r.scnF), fmtD(r.ordF), fmtD(r.itc)].join('\t')).join('\n');
       }
 
       /* -----------------------------------------------------------------
@@ -4984,6 +6183,32 @@ IMPORTANT: Cross-link using my existing Codex Node IDs wherever relevant:
         document.getElementById('check-filter-pillar').addEventListener('change', (e) => { state.checkPillar = e.target.value; renderChecklist(); });
         document.getElementById('check-filter-industry').addEventListener('change', (e) => { state.checkIndustry = e.target.value; renderChecklist(); });
         document.getElementById('check-filter-status').addEventListener('change', (e) => { state.checkStatus = e.target.value; renderChecklist(); });
+
+        // Returns view
+        document.getElementById('ret-search').addEventListener('input', (e) => { state.retSearch = e.target.value; state.retFocus = null; renderReturns(); });
+
+        // Calculators
+        loadCalc();
+        document.querySelectorAll('.calc-tab').forEach((b) => b.addEventListener('click', () => { state.calcTab = b.dataset.calcTab; renderCalc(); }));
+        ['int-mode', 'int-rate', 'int-dueday', 'int-upto'].forEach((id) => document.getElementById(id).addEventListener('change', () => { saveCalc(); renderInterest(); }));
+        document.getElementById('int-add').addEventListener('click', () => { state.intRows.push({ period: '', tax: '', from: '', upto: '' }); saveCalc(); renderInterest(); });
+        document.getElementById('int-clear').addEventListener('click', () => { state.intRows = [{ period: '', tax: '', from: '', upto: '' }]; saveCalc(); renderInterest(); });
+        document.getElementById('int-paste-btn').addEventListener('click', () => {
+          const txt = document.getElementById('int-paste').value;
+          const added = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+            const c = (l.includes('\t') ? l.split('\t') : l.split(/[;,](?!\d{2,3}\b)/)).map((x) => x.trim());
+            const d1 = parseD(c[2]), d2 = parseD(c[3]);
+            return { period: c[0] || '', tax: (c[1] || '').replace(/[^\d.-]/g, ''), from: d1 != null ? toIso(d1) : '', upto: d2 != null ? toIso(d2) : '' };
+          });
+          state.intRows = state.intRows.filter((r) => r.period || r.tax).concat(added);
+          if (!state.intRows.length) state.intRows.push({ period: '', tax: '', from: '', upto: '' });
+          document.getElementById('int-paste').value = '';
+          saveCalc(); renderInterest();
+          showToast(`${added.length} row(s) added.`, 'success');
+        });
+        document.getElementById('int-copy').addEventListener('click', () => copyToClipboard(interestTsv(), 'Interest table copied. Paste into Excel.'));
+        ['lim-from', 'lim-to', 'lim-today', 'lim-commence'].forEach((id) => document.getElementById(id).addEventListener('change', () => { saveCalc(); renderLimits(); }));
+        document.getElementById('lim-copy').addEventListener('click', () => copyToClipboard(limitsTsv(), 'Time-limit table copied. Paste into Excel.'));
 
         // Documents view controls
         document.getElementById('docs-search').addEventListener('input', (e) => { state.docsSearch = e.target.value; renderDocuments(); });
