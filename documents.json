@@ -1,0 +1,674 @@
+{
+  "updatedAt": "2026-12-14T06:52:37.000Z",
+  "title": "Master list: documents to pull, call for and verify in a GST audit",
+  "sections": [
+    {
+      "id": "pull",
+      "title": "A. Data to pull yourself (before contacting the taxpayer)",
+      "note": "Pull these first. They let you ask precise questions and test the taxpayer's answers. Tell the taxpayer which items you already hold so they do not resend returns.",
+      "items": [
+        {
+          "id": "p-returns",
+          "text": "GSTR-1 (invoice level), GSTR-3B, GSTR-9 and GSTR-9C for every month and year of the audit period",
+          "stage": "pull",
+          "why": "Return reconciliations, FY-wise and head-wise",
+          "nodes": [
+            "gstr1-vs-3b-short-payment",
+            "excess-itc-2b-vs-3b"
+          ]
+        },
+        {
+          "id": "p-2a2b",
+          "text": "GSTR-2A and 2B for every month, all sheets (B2B, B2BA, CDNR, IMPG, IMPGSEZ, ISD, TDS, TCS)",
+          "stage": "pull",
+          "why": "ITC tests, BOE match, supplier credit/debit notes",
+          "nodes": [
+            "excess-itc-2b-vs-3b",
+            "boe-not-in-2a-documents",
+            "supplier-credit-notes-itc-reversal",
+            "supplier-debit-notes-verification"
+          ]
+        },
+        {
+          "id": "p-reg",
+          "text": "Registration details (REG-01 / REG-06 and amendments) and the list of all GSTINs under the PAN with their 3B turnover",
+          "stage": "pull",
+          "why": "Multi-GSTIN view; distinct persons",
+          "nodes": [
+            "inter-branch-stock-transfer"
+          ]
+        },
+        {
+          "id": "p-ledgers",
+          "text": "Electronic cash, credit and liability ledgers; every DRC-03 with its PDF",
+          "stage": "pull",
+          "why": "Interest, utilisation (Rule 88B), voluntary payments",
+          "nodes": [
+            "drc-03-voluntary-payment-check",
+            "sec-50-interest"
+          ]
+        },
+        {
+          "id": "p-proceedings",
+          "text": "Earlier SCNs, ASMT-10 notices, orders and audit reports for the GSTIN",
+          "stage": "pull",
+          "why": "Avoid raising covered issues twice; limitation",
+          "nodes": [
+            "limitation-time-limits"
+          ]
+        },
+        {
+          "id": "p-suppliers",
+          "text": "Filing status (GSTR-1 / 3B) and cancellation dates of flagged suppliers",
+          "stage": "pull",
+          "why": "Sec 16(2)(c); invoices after cancellation",
+          "nodes": [
+            "supplier-3b-not-filed",
+            "itc-cancelled-supplier"
+          ]
+        },
+        {
+          "id": "p-supplier-hsn",
+          "text": "HSN-wise outward profile of major / doubtful suppliers (their GSTR-1 Table 12)",
+          "stage": "pull",
+          "why": "Furtherance of business, blocked ITC screen",
+          "nodes": [
+            "supplier-hsn-mismatch-itc"
+          ]
+        },
+        {
+          "id": "p-risk",
+          "text": "DGARM / back-office risk flags, risk parameters and e-way bill summary (inward and outward)",
+          "stage": "pull",
+          "why": "Leads; unbilled movements",
+          "nodes": [
+            "ewb-document-sampling"
+          ]
+        },
+        {
+          "id": "p-icegate",
+          "text": "ICEGATE BOE status, IGST paid and importer GSTIN for disputed BOEs",
+          "stage": "pull",
+          "why": "Import ITC",
+          "nodes": [
+            "boe-not-in-2a-documents"
+          ]
+        },
+        {
+          "id": "p-ais",
+          "text": "AIS / TIS (JSON, Active rows only) and Form 26AS for every year",
+          "stage": "pull",
+          "why": "Third-party receipts, 15CC remittances, property, vehicles",
+          "nodes": [
+            "form-26as-itr-recon",
+            "rcm-import-of-services"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "business",
+      "title": "B. Business and registration",
+      "items": [
+        {
+          "id": "b-note",
+          "text": "Note on the business: activities, products and HSN/SAC, places of business, warehouses, job workers",
+          "stage": "call",
+          "why": "Profile the risk areas",
+          "nodes": [
+            "industry-machinery-traders-importers"
+          ]
+        },
+        {
+          "id": "b-gstins",
+          "text": "List of all GSTINs under the PAN with State and activity, and how inter-unit supplies are priced (Rule 28)",
+          "stage": "call",
+          "why": "Branch transfers, cross-charge",
+          "nodes": [
+            "inter-branch-stock-transfer"
+          ]
+        },
+        {
+          "id": "b-org",
+          "text": "Organisation chart for accounts and GST; accounting software; where books are kept",
+          "stage": "call",
+          "why": "Know who answers what",
+          "nodes": []
+        },
+        {
+          "id": "b-related",
+          "text": "Related parties and associates with the nature of every transaction, including corporate guarantees",
+          "stage": "call",
+          "why": "Sec 15(5), Schedule I, Rule 28(2)",
+          "nodes": [
+            "valuation-related-party-discounts"
+          ]
+        },
+        {
+          "id": "b-lut",
+          "text": "LUT acknowledgement (RFD-11) for each FY",
+          "stage": "call",
+          "why": "Exports and SEZ without tax",
+          "nodes": [
+            "sez-supplies-zero-rated",
+            "export-realization-rule-96a"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "financials",
+      "title": "C. Financial statements and income tax",
+      "items": [
+        {
+          "id": "f-fs",
+          "text": "Audited financial statements with notes, auditor's report and CARO for each year",
+          "stage": "call",
+          "why": "Losses, claims, related parties, write-offs sit in the notes",
+          "nodes": [
+            "loss-of-stock-natural-calamity",
+            "books-vs-returns-turnover"
+          ]
+        },
+        {
+          "id": "f-tb",
+          "text": "Trial balance for each year: all ledgers with opening, debit, credit, closing",
+          "stage": "call",
+          "format": "Excel",
+          "why": "Ledger-wise scrutiny (RCM, blocked ITC, other income)",
+          "nodes": [
+            "pnl-other-income",
+            "sec-17-5-blocked-credits"
+          ]
+        },
+        {
+          "id": "f-3cd",
+          "text": "Form 3CD with tax audit report (Clauses 4, 15, 21, 22, 27, 34, 35, 44)",
+          "stage": "call",
+          "why": "Asset conversions, MSME dues, stock quantities, GST expenses",
+          "nodes": [
+            "capital-goods-to-stock-in-trade",
+            "pnl-stock-writeoff",
+            "rule-37-180-days"
+          ]
+        },
+        {
+          "id": "f-itr",
+          "text": "ITR with capital gains and other schedules",
+          "stage": "call",
+          "why": "Sale value and dates of assets",
+          "nodes": [
+            "capital-goods-to-stock-in-trade"
+          ]
+        },
+        {
+          "id": "f-recon",
+          "text": "Reconciliation of financial-statement turnover with GST turnover, GSTIN-wise, each reconciling item explained",
+          "stage": "call",
+          "format": "Excel",
+          "why": "Revenue shortfall",
+          "nodes": [
+            "books-vs-returns-turnover"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "registers",
+      "title": "D. Registers (Excel, one flat sheet, one row per invoice line, figures as numbers)",
+      "note": "Insist on these columns in the first requisition; attach blank formats.",
+      "items": [
+        {
+          "id": "r-sales",
+          "text": "Sales register",
+          "stage": "call",
+          "format": "Recipient GSTIN, name, State, invoice/note no. and date, HSN/SAC, description, qty, taxable value, rate, IGST, CGST, SGST, cess, type (B2B/B2C/export/SEZ/stock transfer), shipping bill or EWB no., GSTR-1 month",
+          "why": "Sales vs GSTR-1; rate and head checks",
+          "nodes": [
+            "gstr1-vs-3b-short-payment",
+            "hsn-rate-change-check",
+            "tax-charged-wrong-head"
+          ]
+        },
+        {
+          "id": "r-itc",
+          "text": "ITC register",
+          "stage": "call",
+          "format": "Supplier GSTIN, name, invoice or BOE no. and date, HSN, taxable value, IGST, CGST, SGST, nature (inputs / services / capital goods / import / RCM), 3B month of availment, date of payment to supplier, reversal and its month",
+          "why": "ITC vs 2A/2B; Rule 37; time limits",
+          "nodes": [
+            "excess-itc-2b-vs-3b",
+            "rule-37-180-days",
+            "boe-itc-time-bar"
+          ]
+        },
+        {
+          "id": "r-rcm",
+          "text": "RCM register",
+          "stage": "call",
+          "format": "Supplier, service, SAC, value, tax, self-invoice no. and date, 3B month of payment, ITC month",
+          "why": "RCM paid vs expense ledgers",
+          "nodes": [
+            "rcm-domestic-hotspots",
+            "rcm-freight-gta",
+            "rcm-import-of-services"
+          ]
+        },
+        {
+          "id": "r-cn",
+          "text": "Credit note and debit note registers (issued and received)",
+          "stage": "call",
+          "format": "Note no. and date, original invoice no. and date, party GSTIN, reason, taxable value, tax head-wise, 3B month",
+          "why": "Sec 34 tests",
+          "nodes": [
+            "credit-notes-issued-credibility",
+            "supplier-debit-notes-verification",
+            "supplier-credit-notes-itc-reversal"
+          ]
+        },
+        {
+          "id": "r-stock",
+          "text": "Stock register or quantity summary by product group",
+          "stage": "call",
+          "why": "Shortages, write-offs; ties to 3CD Clause 35",
+          "nodes": [
+            "pnl-stock-writeoff",
+            "stock-write-off-obsolescence"
+          ]
+        },
+        {
+          "id": "r-sti",
+          "text": "Stock-transfer register",
+          "stage": "call",
+          "format": "Product, qty, value, recipient GSTIN, invoice no. and date, EWB no.",
+          "why": "Branch valuation and series gaps",
+          "nodes": [
+            "inter-branch-stock-transfer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "itc",
+      "title": "E. ITC and imports",
+      "items": [
+        {
+          "id": "i-boe-list",
+          "text": "BOE-wise import IGST statement",
+          "stage": "call",
+          "format": "BOE no., date, port, assessable value, IGST, month of claim",
+          "why": "Import ITC vs 2A/2B IMPG",
+          "nodes": [
+            "boe-not-in-2a-documents",
+            "import-itc-double-claim-4a1-4a5"
+          ]
+        },
+        {
+          "id": "i-boe-copies",
+          "text": "BOE / CBE-XIII copies and duty challans for every BOE not in 2A/2B, ex-bond BOEs for warehoused goods",
+          "stage": "call",
+          "why": "Rule 36(1)(d); GSTIN on BOE",
+          "nodes": [
+            "boe-not-in-2a-documents"
+          ]
+        },
+        {
+          "id": "i-courier",
+          "text": "Courier / forwarder invoices included in the import IGST list",
+          "stage": "call",
+          "why": "Double claim with 4(A)(5)",
+          "nodes": [
+            "import-itc-double-claim-4a1-4a5"
+          ]
+        },
+        {
+          "id": "i-customs",
+          "text": "Customs audit letters / demand orders behind IGST paid later",
+          "stage": "call",
+          "why": "Rule 36(3) bar on suppression demands",
+          "nodes": [
+            "boe-not-in-2a-documents"
+          ]
+        },
+        {
+          "id": "i-9c12",
+          "text": "Invoice-wise list behind GSTR-9C Tables 12B and 12C, with the 3B month of claim",
+          "stage": "call",
+          "why": "ITC of one year claimed in another; Sec 16(4)",
+          "nodes": [
+            "excess-itc-2b-vs-3b",
+            "boe-itc-time-bar"
+          ]
+        },
+        {
+          "id": "i-cg",
+          "text": "ITC on capital goods with the fixed asset register: additions, disposals, transfers to stock",
+          "stage": "call",
+          "why": "Sec 18(6), Rule 44",
+          "nodes": [
+            "capital-goods-to-stock-in-trade",
+            "fixed-asset-disposal-sec-18-6"
+          ]
+        },
+        {
+          "id": "i-ageing",
+          "text": "Creditors ageing at each year end and Rule 37 reversal / reclaim working",
+          "stage": "call",
+          "why": "180-day rule",
+          "nodes": [
+            "rule-37-180-days",
+            "bs-creditors-ageing"
+          ]
+        },
+        {
+          "id": "i-blocked",
+          "text": "Ledger-wise ITC on vehicles, insurance (policy-wise with asset), food, club, travel, gifts, works contracts, CSR",
+          "stage": "call",
+          "why": "Sec 17(5)",
+          "nodes": [
+            "sec-17-5-blocked-credits"
+          ]
+        },
+        {
+          "id": "i-rule42",
+          "text": "Exempt and non-GST income (interest, dividend, sale of securities, land) and the Rule 42/43 working",
+          "stage": "call",
+          "why": "Common credit reversal",
+          "nodes": [
+            "rule-42-43-common-credit"
+          ]
+        },
+        {
+          "id": "i-supp-docs",
+          "text": "Invoices, e-way bills and payment proof for sampled purchases from doubtful / cancelled / non-filing suppliers (20 to 30 in all)",
+          "stage": "call",
+          "why": "Genuineness of supply",
+          "nodes": [
+            "ewb-document-sampling",
+            "itc-cancelled-supplier",
+            "supplier-3b-not-filed",
+            "supplier-hsn-mismatch-itc"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outward",
+      "title": "F. Outward supplies, exports and concessional rates",
+      "items": [
+        {
+          "id": "o-exports",
+          "text": "Shipping bills, BRC / FIRC for exports",
+          "stage": "call",
+          "why": "Zero-rating and realisation",
+          "nodes": [
+            "export-realization-rule-96a"
+          ]
+        },
+        {
+          "id": "o-sez",
+          "text": "SEZ specified officer's endorsement for authorised operations on each SEZ invoice",
+          "stage": "call",
+          "why": "Sec 16 IGST; Rule 89(2)",
+          "nodes": [
+            "sez-supplies-zero-rated"
+          ]
+        },
+        {
+          "id": "o-merchant",
+          "text": "For 0.1% supplies: order, RCMC, shipping bill quoting supplier GSTIN and invoice, proof of export within 90 days, order copy to jurisdictional officer",
+          "stage": "call",
+          "why": "N.40/2017-CT(R), 41/2017-IT(R)",
+          "nodes": [
+            "merchant-export-0-1-percent"
+          ]
+        },
+        {
+          "id": "o-5pc",
+          "text": "For 5% institutional supplies: certificate dated at supply, DSIR registration / recognition, PO, delivery report",
+          "stage": "call",
+          "why": "N.45/2017-CT(R)",
+          "nodes": [
+            "concessional-supply-research-institutions"
+          ]
+        },
+        {
+          "id": "o-concession",
+          "text": "For any other concessional or nil rate: the notification relied on and the certificate or declaration per invoice",
+          "stage": "call",
+          "why": "Conditional exemptions",
+          "nodes": [
+            "hsn-rate-change-check"
+          ]
+        },
+        {
+          "id": "o-agreements",
+          "text": "Agreements and invoices behind the largest service receipts: rent, machine hire, maintenance, works contracts, commission",
+          "stage": "call",
+          "why": "Valuation and time of supply",
+          "nodes": [
+            "valuation-related-party-discounts"
+          ]
+        },
+        {
+          "id": "o-advances",
+          "text": "Advances received and tax paid on advances for services",
+          "stage": "call",
+          "why": "Sec 13 time of supply",
+          "nodes": [
+            "books-vs-returns-turnover"
+          ]
+        },
+        {
+          "id": "o-assets",
+          "text": "Asset-wise statement of every capital asset sold, converted or disposed, with sale invoices",
+          "stage": "call",
+          "format": "Purchase document, ITC taken, conversion date and value, sale invoice, buyer GSTIN, GSTR-1 period, Rule 44(6) working, DRC-03 if any",
+          "why": "Sec 18(6) floor",
+          "nodes": [
+            "capital-goods-to-stock-in-trade"
+          ]
+        },
+        {
+          "id": "o-late",
+          "text": "Explanation for invoices reported in a later GSTR-1",
+          "stage": "call",
+          "why": "Sec 50(1) interest",
+          "nodes": [
+            "belated-invoice-reporting-interest"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "title": "G. Credit notes, discounts and losses",
+      "items": [
+        {
+          "id": "n-cn",
+          "text": "Copies of sampled credit notes (value, risk and random layers) with the reason, original invoice and supporting documents",
+          "stage": "call",
+          "why": "Sec 34 ground and time limit",
+          "nodes": [
+            "credit-notes-issued-credibility"
+          ]
+        },
+        {
+          "id": "n-policy",
+          "text": "Discount policy, schemes and agreements behind large credit notes, with the date each discount was agreed",
+          "stage": "call",
+          "why": "Sec 15(3)(b); Circular 251/08/2025-GST",
+          "nodes": [
+            "credit-notes-issued-credibility",
+            "valuation-related-party-discounts"
+          ]
+        },
+        {
+          "id": "n-reversal",
+          "text": "Recipients' confirmations of ITC reversal on credit notes issued",
+          "stage": "call",
+          "why": "Sec 34(2) proviso from 01.10.2025",
+          "nodes": [
+            "credit-notes-issued-credibility"
+          ]
+        },
+        {
+          "id": "n-supp-disc",
+          "text": "Discounts and incentives received from suppliers, with the schemes",
+          "stage": "call",
+          "why": "Service income / ITC reversal test",
+          "nodes": [
+            "supplier-credit-notes-itc-reversal"
+          ]
+        },
+        {
+          "id": "n-dn",
+          "text": "Underlying invoices and supply documents for flagged supplier debit notes",
+          "stage": "call",
+          "why": "Sec 34(3); Sec 16(2)(aa)",
+          "nodes": [
+            "supplier-debit-notes-verification"
+          ]
+        },
+        {
+          "id": "n-loss",
+          "text": "Statement of goods lost, destroyed, written off or given free, with insurance claims, surveyor reports, salvage invoices and ITC reversed",
+          "stage": "call",
+          "why": "Sec 17(5)(h)",
+          "nodes": [
+            "loss-of-stock-natural-calamity",
+            "stock-write-off-obsolescence",
+            "sec-17-5-h"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rcm",
+      "title": "H. Reverse charge and payments abroad",
+      "items": [
+        {
+          "id": "h-15ca",
+          "text": "Form 15CA / 15CB list with invoices, nature of each service paid for abroad and RCM paid on each",
+          "stage": "call",
+          "why": "Import of services",
+          "nodes": [
+            "rcm-import-of-services"
+          ]
+        },
+        {
+          "id": "h-ledgers",
+          "text": "Ledgers of GTA freight, legal, sponsorship, director fees, security and rent paid to unregistered persons, with RCM paid",
+          "stage": "call",
+          "why": "Domestic RCM",
+          "nodes": [
+            "rcm-domestic-hotspots",
+            "rcm-freight-gta"
+          ]
+        },
+        {
+          "id": "h-gta",
+          "text": "GTA forward-charge declarations for each FY",
+          "stage": "call",
+          "why": "Whether RCM applies",
+          "nodes": [
+            "rcm-freight-gta"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "payments",
+      "title": "I. Payments already made and refunds",
+      "items": [
+        {
+          "id": "j-drc03",
+          "text": "Every DRC-03 with its month-wise interest working, and the notices it was paid against",
+          "stage": "call",
+          "why": "Interest from the right month",
+          "nodes": [
+            "drc-03-voluntary-payment-check"
+          ]
+        },
+        {
+          "id": "j-refund",
+          "text": "Refunds claimed or received under GST (RFD-01 and orders), duty drawback and other export incentives",
+          "stage": "call",
+          "why": "Check against trial balance receivables",
+          "nodes": [
+            "sez-supplies-zero-rated"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "J. Verify during the visit and at closing",
+      "note": "Things to see with your own eyes or settle at the closing meeting.",
+      "items": [
+        {
+          "id": "v-originals",
+          "text": "Originals of certificates (5% institutions, SEZ endorsements, merchant export proofs) and illegible BOE scans",
+          "stage": "verify",
+          "why": "Scans can hide dates and IGST figures",
+          "nodes": [
+            "concessional-supply-research-institutions",
+            "sez-supplies-zero-rated",
+            "boe-not-in-2a-documents"
+          ]
+        },
+        {
+          "id": "v-stock",
+          "text": "Physical stock / demo machines against the stock register for a sample of items",
+          "stage": "verify",
+          "why": "Shortages and unsold demo units",
+          "nodes": [
+            "stock-write-off-obsolescence",
+            "capital-goods-to-stock-in-trade"
+          ]
+        },
+        {
+          "id": "v-ewb",
+          "text": "Movement of sampled invoices on the e-way bill portal",
+          "stage": "verify",
+          "why": "Genuineness of supply",
+          "nodes": [
+            "ewb-document-sampling"
+          ]
+        },
+        {
+          "id": "v-limitation",
+          "text": "Limitation table for every FY (Sec 73 / 74 / 74A notice dates) and overlap with earlier proceedings",
+          "stage": "verify",
+          "why": "Which years can still yield a notice",
+          "nodes": [
+            "limitation-time-limits"
+          ]
+        },
+        {
+          "id": "v-drc03-arn",
+          "text": "DRC-03 ARNs recorded against each para paid at closing",
+          "stage": "verify",
+          "why": "Audit report shows paid / admitted / contested",
+          "nodes": [
+            "drc-03-voluntary-payment-check"
+          ]
+        },
+        {
+          "id": "v-certificate",
+          "text": "Authorised signatory's covering certificate for all data furnished",
+          "stage": "verify",
+          "why": "Accountability for registers supplied",
+          "nodes": []
+        },
+        {
+          "id": "v-feedback",
+          "text": "Taxpayer's feedback form and MCM minutes for the audit e-file",
+          "stage": "verify",
+          "why": "E-file completeness",
+          "nodes": []
+        }
+      ]
+    }
+  ]
+}
