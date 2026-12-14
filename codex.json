@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T05:19:05.691Z",
+  "updatedAt": "2026-12-13T18:51:12.000Z",
   "nodes": [
     {
       "id": "itc-management",
@@ -31,7 +31,11 @@
       "links": [
         "itc-reversal",
         "excess-itc-2b-vs-3b",
-        "sec-17-5-h"
+        "sec-17-5-h",
+        "sec-17-5-blocked-credits",
+        "boe-not-in-2a-documents",
+        "itc-taken-wrong-head",
+        "supplier-3b-not-filed"
       ]
     },
     {
@@ -66,7 +70,10 @@
         "rule-37-180-days",
         "rule-42-43-common-credit",
         "rule-37a-non-filer",
-        "sec-16-1-non-business"
+        "sec-16-1-non-business",
+        "loss-of-stock-natural-calamity",
+        "stock-write-off-obsolescence",
+        "supplier-credit-notes-itc-reversal"
       ]
     },
     {
@@ -74,8 +81,14 @@
       "title": "Excess ITC Claimed (GSTR-2B vs 3B)",
       "type": "concept",
       "pillar": "ITC",
+      "audit_status": "Lead",
       "summary": "ITC availed in GSTR-3B exceeding auto-populated GSTR-2B is disallowed under Sec 16(2)(aa) & Rule 36(4) and triggers automated DRC-01C intimations.",
-      "details": "### Audit Verification Points\n- **Strict 2B Matching:** Post 01-Jan-2022, no provisional buffer exists; invoice must appear in `GSTR-2B`.\n- **Common Traps:** Duplicate availment across months, claiming IGST on Bill of Entry not reflected in ICEGATE/2B, or forgetting to reverse Credit Notes appearing in 2B.\n- **System Intimation:** Rule 88D (`Form DRC-01C`) flags excess claims automatically.",
+      "details": "### Audit Verification Points\n- **Strict 2B Matching:** Post 01-Jan-2022, no provisional buffer exists; invoice must appear in `GSTR-2B`.\n- **Common Traps:** Duplicate availment across months, claiming IGST on Bill of Entry not reflected in ICEGATE/2B, or forgetting to reverse Credit Notes appearing in 2B.\n- **System Intimation:** Rule 88D (`Form DRC-01C`) flags excess claims automatically.\n\n### Worksheet discipline\n- Reconcile FY-wise and head-wise (IGST, CGST, SGST): every year must close on its own.\n- Compare 3B Table 4(A)(5) with 2B B2B net of CDNR; do not deduct 4(B)(1) blocked credit from the 4(A)(5) claim when testing the claim against 2B.\n- 4(D)(1) reclaims of earlier 4(B)(2) reversals pass through 4(A)(5) again: remove them before comparing with GSTR-9 Table 6, or the same credit is counted twice.\n- GSTR-9C Tables 12B / 12C show ITC of one year claimed in another; get the invoice-wise list.",
+      "field_learning": "- **Lead:** The 2B vs 3B worksheet in the GST Master Tool was built from this audit; source-wise comparisons (imports vs 4(A)(1), RCM vs 4(A)(3), ISD vs 4(A)(4)) narrow the gap to specific streams.\n- **Lesson:** Excess import ITC from the IMPG feed alone was mostly explained by documents; quantify only after the BOE check.",
+      "documents_to_call": [
+        "ITC register with 3B month of availment and head-wise tax",
+        "Invoice-wise list behind GSTR-9C Table 12B / 12C"
+      ],
       "books_to_check": [
         "Purchase Register ITC Column",
         "GSTR-2B Monthly JSON/Excel",
@@ -98,7 +111,11 @@
       ],
       "links": [
         "itc-management",
-        "sec-50-interest"
+        "sec-50-interest",
+        "import-itc-double-claim-4a1-4a5",
+        "boe-not-in-2a-documents",
+        "itc-taken-wrong-head",
+        "supplier-credit-notes-itc-reversal"
       ]
     },
     {
@@ -134,7 +151,9 @@
         "sec-17-5-h",
         "sale-of-scrap",
         "pnl-stock-writeoff",
-        "industry-pharma"
+        "industry-pharma",
+        "loss-of-stock-natural-calamity",
+        "stock-write-off-obsolescence"
       ]
     },
     {
@@ -202,7 +221,9 @@
       "links": [
         "itc-reversal",
         "damaged-expired-goods",
-        "industry-pharma"
+        "industry-pharma",
+        "loss-of-stock-natural-calamity",
+        "sec-17-5-blocked-credits"
       ]
     },
     {
@@ -210,8 +231,15 @@
       "title": "Rule 37 — 180-Day Unpaid Creditors Reversal",
       "type": "law",
       "pillar": "ITC",
+      "audit_status": "Lead",
       "summary": "If a recipient fails to pay the supplier (value + tax) within 180 days from the invoice date, proportionate ITC must be reversed along with Sec 50 interest.",
-      "details": "### Practical Audit Rules\n- **Trigger:** Invoice date + 180 days expires without payment.\n- **Re-availment:** Once payment is subsequently made, the recipient can re-avail the reversed ITC in `GSTR-3B Table 4(A)(5)` & `4(D)(1)` with **no Sec 16(4) time limit**.\n- **Exceptions:** Does not apply to RCM supplies, Schedule I supplies without consideration, or retention money (if contractually due later, though department often disputes retention beyond 180 days).",
+      "details": "### Practical Audit Rules\n- **Trigger:** Invoice date + 180 days expires without payment.\n- **Re-availment:** Once payment is subsequently made, the recipient can re-avail the reversed ITC in `GSTR-3B Table 4(A)(5)` & `4(D)(1)` with **no Sec 16(4) time limit**.\n- **Exceptions:** Does not apply to RCM supplies, Schedule I supplies without consideration, or retention money (if contractually due later, though department often disputes retention beyond 180 days).\n\n### Two ways the point arises\n- **Unpaid beyond 180 days, not reversed:** Reverse the proportionate ITC in the 3B for the period after 180 days; reclaim on payment.\n- **Paid after 180 days, never reversed:** The ITC was ineligible for the period between day 180 and payment, so interest under Sec 50(3) is due for that period where the credit was utilised (Rule 88B(3)).\n- **Sources:** creditors ageing at each year-end, MSME dues disclosure in the accounts, CARO, Form 3CD; payment dates from the ITC register or bank statements.",
+      "field_learning": "- **Lead:** Creditors ageing and the payment-date column of the ITC register were called for; the ITC register supplied had no availment month or payment date, so ask for both columns at the start.",
+      "documents_to_call": [
+        "Creditors ageing at each year-end",
+        "ITC register with date of payment to supplier",
+        "Rule 37 reversal and reclaim working"
+      ],
       "books_to_check": [
         "Balance Sheet: Sundry Creditors Ageing (>180 days)",
         "Retention Money Payable Ledger",
@@ -242,8 +270,10 @@
       "title": "Rule 42 & 43 — Common Credit Reversal",
       "type": "law",
       "pillar": "ITC",
+      "audit_status": "Lead",
       "summary": "Proportionate reversal of common ITC on inputs/input services (Rule 42) and capital goods (Rule 43) used for both taxable and exempt supplies.",
       "details": "### High-Impact Audit Traps\n- **Hidden Exempt Supplies (`Sec 17(3)`):** Even a 100% taxable manufacturer can trigger Rule 42 if they have **Sale of Land/Completed Building** (stamp duty value) or **Sale of Securities/Mutual Funds** (1% of sale value).\n- **Interest Income Exemption:** For non-banking entities, interest on deposits/loans is excluded from the exempt turnover numerator under Explanation 1(b) to Rule 43, **except** for banks/NBFCs.\n- **Annual True-Up:** Monthly reversals must be re-computed annually before the September/October return (GSTR-3B) of the next FY.",
+      "field_learning": "- **Trap:** A Rule 42 para built on GSTR-9C Table 7B was wrong because 7B held exports and SEZ (zero-rated, not exempt). Use only exempt and non-GST supplies (GSTR-9 Tables 5D to 5F).\n- **Lead:** Interest, dividend and sale of securities in the accounts were raised against the taxpayer's claim of \"no reversals\"; interest on deposits is excluded from the exempt-turnover value for non-banking companies.",
       "books_to_check": [
         "P&L: Exempt Revenue / Other Income",
         "Capital Gains / Mutual Fund Redemption Statement",
@@ -272,8 +302,13 @@
       "title": "GSTR-1 Declared > GSTR-3B Paid (Short Payment)",
       "type": "concept",
       "pillar": "Outward Supply",
+      "audit_status": "Lead",
       "summary": "Where outward tax liability reported in GSTR-1 exceeds tax discharged in GSTR-3B, the difference is treated as self-assessed unpaid tax recoverable directly under Sec 75(12).",
-      "details": "### Common Audit Causes\n- **Clerical / Amendment Gaps:** B2B invoice reported twice in GSTR-1 or Credit Note missed in GSTR-1 but adjusted in GSTR-3B.\n- **Cash Flow Suppression:** Deliberate under-reporting of Table 3.1(a) in GSTR-3B while passing full ITC to buyers via GSTR-1.\n- **System Action:** Triggers `Rule 88C` (`Form DRC-01B`) intimation requiring payment via DRC-03 or structured reply within 7 days.",
+      "details": "### Common Audit Causes\n- **Clerical / Amendment Gaps:** B2B invoice reported twice in GSTR-1 or Credit Note missed in GSTR-1 but adjusted in GSTR-3B.\n- **Cash Flow Suppression:** Deliberate under-reporting of Table 3.1(a) in GSTR-3B while passing full ITC to buyers via GSTR-1.\n- **System Action:** Triggers `Rule 88C` (`Form DRC-01B`) intimation requiring payment via DRC-03 or structured reply within 7 days.\n\n### Running the comparison\n- Month by month and FY-wise: GSTR-1 (B2B + B2CL + B2CS + exports + SEZ + amendments, net of credit notes) against 3B 3.1(a) + 3.1(b), head-wise.\n- Recognise SEZ invoice types (SEWP / SEWOP) and export types, or the comparison throws false gaps.\n- Read the GSTR-9 Table 4 and 9C Table 5 reasons; they often explain or admit the gap.",
+      "field_learning": "- **Lead:** The GST Master Tool's GSTR-1 vs 3B sheet and the CBIC-prescribed recon (Instruction 02/2022-GST, Annexure B) were run for every year; differences go to the taxpayer for month-wise explanation before a para is written.",
+      "documents_to_call": [
+        "Month-wise reconciliation of GSTR-1 with GSTR-3B for each FY with reasons"
+      ],
       "books_to_check": [
         "Sales Register (Taxable Value + Tax)",
         "Credit Note Register",
@@ -297,7 +332,10 @@
       "links": [
         "sec-75-12-rule-88c",
         "sec-50-interest",
-        "books-vs-returns-turnover"
+        "books-vs-returns-turnover",
+        "tax-charged-wrong-head",
+        "belated-invoice-reporting-interest",
+        "credit-notes-issued-credibility"
       ]
     },
     {
@@ -305,8 +343,10 @@
       "title": "Books Turnover > GST Returns (Revenue Shortfall)",
       "type": "concept",
       "pillar": "Outward Supply",
+      "audit_status": "Lead",
       "summary": "When total revenue in audited P&L / Trial Balance exceeds turnover declared in GSTR-1/3B/9, every rupee of variance must be reconciled to rule out tax evasion.",
       "details": "### Key Reconciling Items to Verify\n- **Unbilled Revenue:** Accrued revenue in books at year-end—verify whether Time of Supply (`Sec 13`) for services was already triggered.\n- **Advances for Services:** Taxable upon receipt (`Sec 13(2)`); often missed in GSTR-1 Table 11A.\n- **Financial Credit Notes:** Issued without GST; reduces P&L revenue but not GST turnover (or vice versa).\n- **Distinct Person / Branch Transfers:** Inter-state stock transfers appear in GSTR-1 but are eliminated in consolidated P&L.\n- **Other Income:** Scrap sales, recovery of expenses, and asset sales parked below the revenue line.",
+      "field_learning": "- **Lesson:** GSTR-9C reasons text is often an admission (supplies left out, wrong invoices). Read every reason before the requisition.\n- **Lesson:** For a multi-GSTIN PAN, the accounts cover all States; reconcile GSTIN-wise with the taxpayer's statement.",
       "books_to_check": [
         "Audited P&L: Revenue from Operations & Other Income",
         "Trial Balance: Unbilled Revenue & Customer Advances",
@@ -330,7 +370,9 @@
       "links": [
         "gstr1-vs-3b-short-payment",
         "form-26as-itr-recon",
-        "pnl-other-income"
+        "pnl-other-income",
+        "inter-branch-stock-transfer",
+        "capital-goods-to-stock-in-trade"
       ]
     },
     {
@@ -392,7 +434,9 @@
       "links": [
         "gstr1-vs-3b-short-payment",
         "excess-itc-2b-vs-3b",
-        "rule-37-180-days"
+        "rule-37-180-days",
+        "belated-invoice-reporting-interest",
+        "drc-03-voluntary-payment-check"
       ]
     },
     {
@@ -400,8 +444,14 @@
       "title": "RCM on Import of Services (Foreign Vendors)",
       "type": "concept",
       "pillar": "RCM",
+      "audit_status": "Lead",
       "summary": "Any service imported from outside India for business consideration is taxable under Reverse Charge (IGST) under Sec 5(3) of the IGST Act—a top audit finding in P&L scrutiny.",
-      "details": "### Common Unpaid Foreign RCM Expenses\n- **Cloud, SaaS & Software Licenses:** AWS, Google Cloud, Zoom, Adobe, GitHub, Microsoft foreign billings.\n- **Professional & Technical Fees:** Overseas legal, engineering, testing, or management consultancy.\n- **Royalty & Brand Usage:** Payments to foreign parent/group entities (also check Schedule I import from related party even **without** consideration!).\n- **Foreign Commission / Marketing:** Overseas sales agents, Google/Meta ads billed from Ireland/Singapore.",
+      "details": "### Common Unpaid Foreign RCM Expenses\n- **Cloud, SaaS & Software Licenses:** AWS, Google Cloud, Zoom, Adobe, GitHub, Microsoft foreign billings.\n- **Professional & Technical Fees:** Overseas legal, engineering, testing, or management consultancy.\n- **Royalty & Brand Usage:** Payments to foreign parent/group entities (also check Schedule I import from related party even **without** consideration!).\n- **Foreign Commission / Marketing:** Overseas sales agents, Google/Meta ads billed from Ireland/Singapore.\n\n### Data sources that catch it\n- Form 15CA / 15CB and AIS (15CC remittances) list payments abroad with their nature.\n- Notes to accounts: expenditure in foreign currency (royalty, professional fees, software, travel).\n- Give credit for RCM already paid in 3.1(d) and for services that are not imports (e.g. reimbursement of goods).",
+      "field_learning": "- **Lead quantified:** RCM on import of services was quantified in the desk review after giving credit for RCM already paid, from remittance data and foreign-currency expenditure.",
+      "documents_to_call": [
+        "Form 15CA/15CB list with invoices and nature of each service",
+        "RCM register for import of services with self-invoices"
+      ],
       "books_to_check": [
         "P&L: Foreign Travel / Software / Royalty / Consultancy",
         "Financial Statements: Expenditure in Foreign Currency Note",
@@ -428,7 +478,8 @@
       "links": [
         "rcm-domestic-hotspots",
         "industry-it-exporters",
-        "sec-50-interest"
+        "sec-50-interest",
+        "rcm-freight-gta"
       ]
     },
     {
@@ -436,8 +487,10 @@
       "title": "Domestic RCM Hotspots (GTA, Legal, Directors)",
       "type": "concept",
       "pillar": "RCM",
+      "audit_status": "Lead",
       "summary": "Mandatory Reverse Charge liabilities under Sec 9(3) on domestic expense ledgers: GTA freight, advocate/legal fees, non-executive director sitting fees, sponsorship, and security.",
-      "details": "### High-Frequency Audit Checks\n- **GTA Freight (`5%` RCM):** Applies when GTA has not opted for Forward Charge (verify declaration on GTA invoice).\n- **Legal Services (`18%` RCM):** Payments to individual advocates, senior advocates, or partnership firms of advocates.\n- **Director Remuneration (`18%` RCM):** Sitting fees and commission to **Independent / Non-Executive Directors** (TDS u/s 194J) are under RCM; salary to Whole-time Directors (TDS u/s 192) is Schedule III exempt (`Circular 140/10/2020-GST`).\n- **Sponsorship & Security:** Sponsorship to any body corporate/firm; Security services from non-body corporate.\n- **RCM ITC Rule:** ITC on RCM can only be claimed **after** paying RCM tax in cash and issuing a self-invoice (`Sec 31(3)(f)`).",
+      "details": "### High-Frequency Audit Checks\n- **GTA Freight (`5%` RCM):** Applies when GTA has not opted for Forward Charge (verify declaration on GTA invoice).\n- **Legal Services (`18%` RCM):** Payments to individual advocates, senior advocates, or partnership firms of advocates.\n- **Director Remuneration (`18%` RCM):** Sitting fees and commission to **Independent / Non-Executive Directors** (TDS u/s 194J) are under RCM; salary to Whole-time Directors (TDS u/s 192) is Schedule III exempt (`Circular 140/10/2020-GST`).\n- **Sponsorship & Security:** Sponsorship to any body corporate/firm; Security services from non-body corporate.\n- **RCM ITC Rule:** ITC on RCM can only be claimed **after** paying RCM tax in cash and issuing a self-invoice (`Sec 31(3)(f)`).\n\n### More hotspots\n- **Rent:** From 10.10.2024, renting of any immovable property other than residential dwelling by an unregistered person to a registered person is under RCM (Notification 09/2024-CT(R)).\n- **Metal scrap** from unregistered persons (Notification 06/2024-CT(R)).",
+      "field_learning": "- **Withdrawn lead:** RCM on director remuneration was dropped once it was shown the remuneration was salary with TDS under Sec 192 (whole-time directors). Check TDS section before raising.\n- **Earlier audit:** RCM on rent and freight came up in a distribution company's audit (from Form 3CD and audited accounts).",
       "books_to_check": [
         "P&L: Freight Inward/Outward",
         "P&L: Legal & Professional Charges",
@@ -464,7 +517,8 @@
       "links": [
         "rcm-import-of-services",
         "bs-creditors-ageing",
-        "industry-manufacturing"
+        "industry-manufacturing",
+        "rcm-freight-gta"
       ]
     },
     {
@@ -472,8 +526,10 @@
       "title": "Valuation, Post-Supply Discounts & Related Parties",
       "type": "concept",
       "pillar": "Valuation & Rate",
+      "audit_status": "Lead",
       "summary": "Audit checks on Sec 15(3) post-supply discounts (requiring pre-agreement + buyer ITC reversal), Rule 28 related-party/distinct-person valuation, and composite vs. mixed supply rates.",
-      "details": "### Core Valuation Traps\n- **Post-Supply Discounts (`Sec 15(3)(b)`):** GST Credit Note is valid **only** if (1) discount is established in an agreement at/before supply, (2) linked to specific invoices, and (3) recipient reverses proportionate ITC (`Circular 212/6/2024-GST` CA/CMA certificate mechanism).\n- **Related Party / Distinct Person (`Rule 28`):** Open Market Value applies; however, if recipient is eligible for **full ITC**, invoice value is deemed OMV (Second Proviso to Rule 28).\n- **Composite vs. Mixed Supply (`Sec 8`):** Bundling taxable + exempt or 5% + 18% items artificially as a single package risks the highest rate (Mixed Supply).",
+      "details": "### Core Valuation Traps\n- **Post-Supply Discounts (`Sec 15(3)(b)`):** GST Credit Note is valid **only** if (1) discount is established in an agreement at/before supply, (2) linked to specific invoices, and (3) recipient reverses proportionate ITC (`Circular 212/6/2024-GST` CA/CMA certificate mechanism).\n- **Related Party / Distinct Person (`Rule 28`):** Open Market Value applies; however, if recipient is eligible for **full ITC**, invoice value is deemed OMV (Second Proviso to Rule 28).\n- **Composite vs. Mixed Supply (`Sec 8`):** Bundling taxable + exempt or 5% + 18% items artificially as a single package risks the highest rate (Mixed Supply).\n\n### Corporate guarantee\n- From 26.10.2023, a corporate guarantee given to a related person (including a holding company guaranteeing a subsidiary's loan) is valued at 1% of the guarantee amount per year, or the actual consideration, whichever is higher (Rule 28(2)).",
+      "field_learning": "- **Earlier audit:** A related-party corporate guarantee exposure under Rule 28(2) was found from the audited accounts of a distribution company.",
       "books_to_check": [
         "Credit Note Register & Dealer Agreements",
         "Related Party Disclosures (AS-18 / Ind AS 24)",
@@ -499,7 +555,9 @@
       ],
       "links": [
         "books-vs-returns-turnover",
-        "circular-178-liquidated-damages"
+        "circular-178-liquidated-damages",
+        "inter-branch-stock-transfer",
+        "credit-notes-issued-credibility"
       ]
     },
     {
@@ -532,7 +590,8 @@
       ],
       "links": [
         "pnl-other-income",
-        "industry-manufacturing"
+        "industry-manufacturing",
+        "capital-goods-to-stock-in-trade"
       ]
     },
     {
@@ -567,7 +626,9 @@
       ],
       "links": [
         "industry-it-exporters",
-        "sec-50-interest"
+        "sec-50-interest",
+        "sez-supplies-zero-rated",
+        "merchant-export-0-1-percent"
       ]
     },
     {
@@ -608,6 +669,7 @@
       "title": "P&L: Stock Write-Off & Insurance Claims",
       "type": "books",
       "pillar": "Books & Cross-Checks",
+      "audit_status": "Lead",
       "summary": "Accounting entries for inventory write-offs, obsolete stock provisions, physical shortages, and insurance recoveries directly signal mandatory ITC reversal under Sec 17(5)(h).",
       "details": "### What to Pull from Books\n- **Inventory Write-off / Expiry Loss:** Direct debit in P&L or adjustment in Closing Stock valuation.\n- **Quantitative Stock Reconciliation:** Compare `Opening + Purchases - Sales` vs. `Closing Stock` in Tax Audit Report (Form 3CD Clause 35) to spot abnormal shortages.\n- **Insurance Salvage:** If insurer takes damaged goods as salvage, verify valuation and GST/ITC treatment.",
       "books_to_check": [
@@ -633,7 +695,9 @@
       "links": [
         "damaged-expired-goods",
         "sec-17-5-h",
-        "industry-pharma"
+        "industry-pharma",
+        "loss-of-stock-natural-calamity",
+        "stock-write-off-obsolescence"
       ]
     },
     {
@@ -670,8 +734,10 @@
       "title": "Form 26AS / AIS / ITR vs. GST Turnover",
       "type": "books",
       "pillar": "Books & Cross-Checks",
+      "audit_status": "Lead",
       "summary": "Cross-statute reconciliation comparing Income Tax Form 26AS / AIS receipts and ITR gross turnover against GSTR-1 & GSTR-9 to catch unrecorded services and advances.",
       "details": "### Why 26AS > GSTR-1 Happens\n- **TDS on Advances (Sec 194C/194J):** Customer deducted TDS on advance payment—GST was also payable on service advance (`Sec 13(2)`), often missed in GSTR-1.\n- **Multi-State GSTINs:** Form 26AS is PAN-based; aggregate all state GSTINs under the same PAN before comparing.\n- **Reimbursements / Pure Agent:** Amounts included in 26AS where taxpayer claims Pure Agent exclusion (`Rule 33`)—verify strict Rule 33 conditions.",
+      "field_learning": "- **Lesson:** In the AIS JSON, count only rows with status \"Active\"; superseded rows stay as \"Inactive\" and double the totals.\n- **Lesson:** AIS, 26AS, ITR and 3CD are PAN-wide. Use TAN prefixes and party GSTINs to keep only this State's share; treat the rest as leads for other jurisdictions.\n- **Method:** Match TDS receipts (194C, 194J, 194H, 194I, 194Q) with GSTR-1 party by party; match 15CC remittances with RCM on import of services.",
       "books_to_check": [
         "Income Tax Form 26AS & AIS",
         "ITR-6 / ITR-3 Profit & Loss",
@@ -693,7 +759,8 @@
       ],
       "links": [
         "books-vs-returns-turnover",
-        "rcm-import-of-services"
+        "rcm-import-of-services",
+        "rcm-freight-gta"
       ]
     },
     {
@@ -791,6 +858,1047 @@
       "links": [
         "export-realization-rule-96a",
         "rcm-import-of-services"
+      ]
+    },
+    {
+      "id": "loss-of-stock-natural-calamity",
+      "title": "Loss of Stock: Flood, Cyclone, Fire, Theft",
+      "type": "concept",
+      "pillar": "ITC",
+      "audit_status": "Confirmed",
+      "summary": "Goods lost, destroyed or stolen, whether by a cyclone, flood, fire or theft, block the ITC on them under Sec 17(5)(h). The ITC already taken on those goods (inputs, traded goods or finished-goods inputs) must be reversed, and an insurance claim does not cure it.",
+      "details": "### How the loss shows up\n- **Notes to accounts and ITR:** Extraordinary items, \"loss due to floods/cyclone\", exceptional items, insurance claim receivable.\n- **Trial balance:** Insurance claim receivable, loss on stock, stock written off, salvage sale.\n- **Form 3CD Clause 35:** Shortages in quantitative details.\n\n### Points to settle before the para\n- **Date of the loss:** A loss before 01.07.2017 has no GST reversal. Check the year of the event before raising it.\n- **ITC on what was lost:** Reverse the ITC actually taken on the lost goods (book value is only a proxy; ask for the item-wise stock loss statement).\n- **Salvage:** Goods taken by the insurer or sold as salvage are a supply; tax on salvage value, with ITC retained only on that part.\n- **Insurance receipt:** Compensation from the insurer is not consideration for a supply and does not waive the reversal.\n- **Penalty section:** If the loss was known and disclosed in the accounts but never reversed in 3B, consider whether Sec 74 (suppression) applies; otherwise Sec 73.",
+      "field_learning": "- **Confirmed observation:** A cyclone flood loss of stock was disclosed only in the ITR / notes to accounts. No ITC was reversed in GSTR-3B Table 4(B)(1). Raised under Sec 17(5)(h) with interest.\n- **Withdrawn lead:** An insurance claim in the trial balance looked like a fresh loss, but it related to a 2015 (pre-GST) flood. Always trace the claim to the date of the event.\n- **Lesson:** Read the notes to accounts for losses, claims and write-offs every year; these never surface in the returns.",
+      "documents_to_call": [
+        "Item-wise statement of stock lost/destroyed with purchase invoice references and ITC taken",
+        "Surveyor's report and insurance claim settlement letter",
+        "Salvage sale invoices, if any",
+        "Board note / police FIR (for theft) / fire report",
+        "GSTR-3B month in which ITC was reversed, if claimed"
+      ],
+      "books_to_check": [
+        "Notes to Accounts: Exceptional / Extraordinary items",
+        "Trial Balance: Insurance Claim Receivable, Loss of Stock",
+        "Form 3CD Clause 35 (shortages)",
+        "ITR schedules: loss due to natural calamity"
+      ],
+      "returns_impact": [
+        "GSTR-3B Table 4(B)(1)",
+        "GSTR-9 Table 7E / 7H"
+      ],
+      "references": [
+        "Sec 17(5)(h) CGST Act",
+        "Sec 16(1) CGST Act",
+        "Sec 73 / 74 / 74A CGST Act"
+      ],
+      "interest_penalty": "Sec 50(3) @ 18% from the month of loss where the credit was utilised; penalty under Sec 73/74 (or 74A from FY 2024-25).",
+      "audit_check": "Scan notes to accounts, ITR and trial balance for stock lost due to flood, cyclone, fire or theft; confirm the date of loss is post-GST; demand reversal of ITC on the lost goods under Sec 17(5)(h) where GSTR-3B Table 4(B)(1) shows no reversal.",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "sec-17-5-h",
+        "damaged-expired-goods",
+        "pnl-stock-writeoff",
+        "stock-write-off-obsolescence"
+      ]
+    },
+    {
+      "id": "concessional-supply-research-institutions",
+      "title": "5% Supplies to Research Institutions (N.45/2017-CT(R))",
+      "type": "law",
+      "pillar": "Valuation & Rate",
+      "audit_status": "Confirmed",
+      "summary": "Scientific and technical instruments, apparatus and equipment supplied to public funded research institutions, universities, IITs, IISc and similar bodies could be billed at 5% under Notification 45/2017-CT(R) / 47/2017-IT(R), only with the certificate prescribed for each supply. The notification was later rescinded, so 5% billing after rescission has no basis at all.",
+      "details": "### Two different tests\n- **After rescission:** N.45/2017-CT(R) was rescinded by Notification 11/2022-CT(R) (taken as effective 18.07.2022; confirm from the notification text). Any invoice at 5% after that date is short-paid, whatever certificate the buyer gives.\n- **Before rescission:** 5% is admissible only if every condition was met for that invoice at the time of supply.\n\n### Conditions to verify (pre-rescission)\n- **Certificate at the time of supply:** From the head of the institution or the officer of the rank the entry prescribes; dated on or before the invoice; naming the goods.\n- **Status of the buyer:** DSIR registration for a \"research institution\"; recognition for a university.\n- **Goods qualify:** Instruments, apparatus, equipment (including computers) and accessories; consumables and spares do not.\n- **Buyer is the end user:** Purchase order from the institution, delivery/installation report at the institution.\n\n### Replies to expect\n- \"Order placed before the rescission\": rate is fixed by time of supply (Sec 12/14), not the order date.\n- \"Certificate misplaced\": a later certificate is doubtful; insist on the original dated at supply.\n- Private colleges and private research centres: check closely; status is often doubtful.",
+      "field_learning": "- **Confirmed observation:** Supplies billed at 5% after the rescission were confirmed as short payment (differential rate with interest).\n- **Lead:** Pre-rescission 5% supplies to IITs, NITs, ISRO units and private colleges were put to the taxpayer for certificates invoice by invoice; private bodies were the weakest.\n- **Detection:** GSTR-1 B2B / B2CL rows at rate 5% for a dealer whose main goods attract 18%.",
+      "documents_to_call": [
+        "Invoice-wise list of supplies at 5% with buyer, GSTIN, HSN and description",
+        "Certificate under N.45/2017-CT(R) for each invoice, dated at the time of supply",
+        "DSIR registration / university recognition of the buyer",
+        "Purchase order and delivery or installation report"
+      ],
+      "books_to_check": [
+        "Sales Register: rate-wise and buyer-wise",
+        "GSTR-1 B2B and B2CL rows at 5%"
+      ],
+      "returns_impact": [
+        "GSTR-1 Table 4A / 5A",
+        "GSTR-3B Table 3.1(a)",
+        "GSTR-9 Table 4"
+      ],
+      "references": [
+        "Notification 45/2017-CT(R)",
+        "Notification 47/2017-IT(R)",
+        "Notification 11/2022-CT(R)",
+        "Sec 12 / 14 CGST Act"
+      ],
+      "interest_penalty": "Differential tax with Sec 50(1) interest from the due date of the month of supply; Sec 73/74 penalty. Years past the Sec 73 date can be taken only as voluntary payment unless suppression is shown.",
+      "audit_check": "Filter GSTR-1 for rate 5% on goods that normally attract 18%; treat every 5% invoice after the rescission of N.45/2017-CT(R) as short-paid; for earlier invoices, call for the certificate, buyer status and proof of end use invoice by invoice.",
+      "industries": [
+        "Manufacturing",
+        "Trading & Importers",
+        "All"
+      ],
+      "links": [
+        "hsn-rate-change-check",
+        "gstr1-vs-3b-short-payment",
+        "industry-machinery-traders-importers"
+      ]
+    },
+    {
+      "id": "sez-supplies-zero-rated",
+      "title": "Supplies to SEZ: LUT, Endorsement & Authorised Operations",
+      "type": "concept",
+      "pillar": "Exports",
+      "audit_status": "Lead",
+      "summary": "A supply to an SEZ unit or developer is zero-rated only if it is for authorised operations and the SEZ specified officer endorses receipt. Without the endorsement, a supply made without tax under LUT (SEWOP) is exposed to IGST at the HSN rate.",
+      "details": "### What to verify\n- **Invoice type:** SEWP (with payment) or SEWOP (under LUT/bond) in GSTR-1 Table 6B.\n- **LUT in force:** LUT (RFD-11) for each FY covering the invoice dates.\n- **Endorsement:** SEZ specified officer's endorsement that goods were admitted for authorised operations (Rule 89(2) CGST Rules; Sec 26 SEZ Act).\n- **Authorised operations:** Written into Sec 16(1)(b) IGST Act from 01.10.2023. Before that date the requirement rests on the SEZ law and Rule 89, so the point is weaker for older years.\n- **Head of tax:** SEZ supplies are inter-State (Sec 7(5)(b) IGST). CGST + SGST charged to an SEZ is a wrong-head issue.\n- **Admissions in 9C:** Reasons text in GSTR-9C sometimes admits SEZ sales left out of returns.\n\n### Refund angle\n- If the trial balance shows a GST refund receivable while the taxpayer says no refund was claimed, ask for the refund applications (RFD-01) and orders.",
+      "field_learning": "- **Lead quantified:** All SEWOP invoices over four years were listed for want of SEZ endorsements; the post-01.10.2023 invoices were rated strong, earlier ones medium.\n- **Verified and dropped:** One SEZ (industrial park) item turned out to be a with-payment supply already taxed. Check the invoice type before adding it.\n- **Other lead:** Trial balance showed refund receivables while the taxpayer's reply said no refunds were claimed.",
+      "documents_to_call": [
+        "LUT acknowledgement for each FY",
+        "Invoice-wise SEZ supply list with SEZ unit name, LOA number",
+        "SEZ specified officer's endorsement on each invoice / ARE-1 equivalent",
+        "Refund applications and orders, if any"
+      ],
+      "books_to_check": [
+        "Sales Register: SEZ invoices",
+        "Trial Balance: GST Refund Receivable",
+        "GSTR-9C Reasons text"
+      ],
+      "returns_impact": [
+        "GSTR-1 Table 6B",
+        "GSTR-3B Table 3.1(b)",
+        "GSTR-9 Table 5D"
+      ],
+      "references": [
+        "Sec 16 IGST Act",
+        "Sec 7(5)(b) IGST Act",
+        "Rule 89(2) CGST Rules",
+        "Sec 26 SEZ Act"
+      ],
+      "interest_penalty": "IGST at the HSN rate with Sec 50(1) interest from the month of supply; Sec 73/74 penalty.",
+      "audit_check": "List every SEWOP invoice in GSTR-1 Table 6B; ask for the SEZ officer's endorsement for authorised operations and the LUT for the year; propose IGST at the HSN rate where the endorsement is not produced.",
+      "industries": [
+        "IT & Exporters",
+        "Trading & Importers",
+        "All"
+      ],
+      "links": [
+        "export-realization-rule-96a",
+        "tax-charged-wrong-head",
+        "merchant-export-0-1-percent"
+      ]
+    },
+    {
+      "id": "import-itc-double-claim-4a1-4a5",
+      "title": "Domestic Invoice Claimed as Import ITC Too (4A(1) + 4A(5))",
+      "type": "concept",
+      "pillar": "ITC",
+      "audit_status": "Confirmed",
+      "summary": "Courier, freight-forwarder and clearing-agent invoices that recover import duty or charge IGST are domestic B2B invoices: their ITC flows through 2B into Table 4(A)(5). When the same tax is also put into the import list and claimed in Table 4(A)(1), the credit is taken twice.",
+      "details": "### How it happens\n- The taxpayer's import IGST working is built from courier or forwarder bills (DHL, FedEx, logistics companies), not from the bills of entry.\n- The same bills are already in GSTR-2B (B2B) and in the domestic ITC register, so ITC is taken in 4(A)(5).\n- The import working then adds them to 4(A)(1).\n\n### Test\n- Match every row of the taxpayer's import IGST list against: (a) 2A/2B IMPG by BOE number, (b) 2A/2B B2B by supplier GSTIN and invoice number.\n- A row whose \"BOE number\" is really a courier duty-invoice number, and which is found in B2B, is a double claim.\n- Also check for the same BOE appearing twice, and BOEs where 2A already gave full IGST (second claims).",
+      "field_learning": "- **Confirmed observation:** Courier and logistics invoices already claimed in 4(A)(5) were also included in the import ITC list and claimed in 4(A)(1).\n- **Confirmed alongside:** Second claims on BOEs whose IGST had already been taken in full.\n- **Lesson:** For courier imports, the taxpayer's \"BOE number\" is usually the courier's duty invoice; the CBE-XIII/XIV is the real document.",
+      "documents_to_call": [
+        "Import IGST working (BOE-wise) with month of claim",
+        "Copies of courier / forwarder invoices included in the import list",
+        "CBE-XIII / BOE copies for courier imports"
+      ],
+      "books_to_check": [
+        "Import IGST working / Input IGST (Import) ledger",
+        "Domestic ITC register",
+        "Freight & Clearing charges ledger"
+      ],
+      "returns_impact": [
+        "GSTR-3B Table 4(A)(1)",
+        "GSTR-3B Table 4(A)(5)",
+        "GSTR-2B IMPG and B2B",
+        "GSTR-9 Table 6E / 8G"
+      ],
+      "references": [
+        "Sec 16(1) & 16(2) CGST Act",
+        "Rule 36(1)(d) CGST Rules"
+      ],
+      "interest_penalty": "Sec 50(3) @ 18% where the double credit was utilised (Rule 88B(3)); Sec 73/74 penalty.",
+      "audit_check": "Match the taxpayer's import IGST list to 2A/2B IMPG by BOE and to 2A/2B B2B by supplier GSTIN and invoice; disallow rows that are domestic invoices already claimed in Table 4(A)(5), and BOEs whose IGST was already claimed in full.",
+      "industries": [
+        "Trading & Importers",
+        "Manufacturing",
+        "All"
+      ],
+      "links": [
+        "boe-not-in-2a-documents",
+        "excess-itc-2b-vs-3b",
+        "industry-machinery-traders-importers"
+      ]
+    },
+    {
+      "id": "itc-cancelled-supplier",
+      "title": "ITC on Invoices Issued After Supplier's Cancellation",
+      "type": "concept",
+      "pillar": "ITC",
+      "audit_status": "Confirmed",
+      "summary": "A supplier whose registration is cancelled cannot issue a tax invoice or collect tax. ITC on invoices dated on or after the effective date of cancellation is not admissible.",
+      "details": "### Test\n- From 2A, list every supplier GSTIN and fetch its status and **effective date of cancellation** (the date in REG-19, which can be retrospective).\n- Flag invoices dated on or after that date.\n- For retrospective cancellations, also check whether the supplier filed GSTR-3B and paid tax for the invoice period: if tax was paid, record that in the working, since bona fide buyers often argue it.\n\n### Typical explanations\n- \"Supplier was active when we bought\": irrelevant where the invoice post-dates the effective date.\n- \"Supplier got revocation\": ask for the revocation order; revocation restores the registration from the original date.",
+      "field_learning": "- **Confirmed observation:** ITC on invoices from suppliers whose registration was already cancelled was disallowed.\n- **Tooling:** The GST Master Tool flags 2A invoices dated after cancellation; status still needs checking online supplier by supplier.",
+      "documents_to_call": [
+        "Purchase invoices, e-way bills and payment proof for the flagged invoices",
+        "Any revocation order relied on by the taxpayer"
+      ],
+      "books_to_check": [
+        "Purchase Register vs GSTR-2A supplier list",
+        "Creditors ledger of the flagged suppliers"
+      ],
+      "returns_impact": [
+        "GSTR-2A / 2B B2B",
+        "GSTR-3B Table 4(A)(5)"
+      ],
+      "references": [
+        "Sec 16(2)(c) CGST Act",
+        "Sec 29 CGST Act",
+        "Rule 22 / REG-19",
+        "Sec 31 CGST Act"
+      ],
+      "interest_penalty": "Sec 50(3) @ 18% on utilised credit; Sec 73/74 penalty (Sec 74 if invoices without supply are suspected).",
+      "audit_check": "Fetch registration status and effective cancellation date for every 2A supplier; disallow ITC on invoices dated on or after the effective date, noting whether the supplier paid tax for that period.",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "supplier-3b-not-filed",
+        "rule-37a-non-filer",
+        "excess-itc-2b-vs-3b",
+        "supplier-hsn-mismatch-itc"
+      ]
+    },
+    {
+      "id": "supplier-3b-not-filed",
+      "title": "ITC from Suppliers Who Did Not File GSTR-3B",
+      "type": "concept",
+      "pillar": "ITC",
+      "audit_status": "Lead",
+      "summary": "ITC is available only if the supplier has actually paid the tax (Sec 16(2)(c)). A \"GSTR-3B not filed\" flag in 2A is only a starting point: it becomes an observation only if the supplier never filed a 3B for that period or after it.",
+      "details": "### Our rule for the flag\n- **No observation** if the supplier is a quarterly (QRMP) filer: the monthly 3B flag is \"N\" by design.\n- **No observation** if the supplier filed later 3Bs: the portal blocks a later 3B until earlier ones are filed, so a later filing proves the earlier period was filed.\n- **Observation** only if no 3B was filed for that period and none after it.\n\n### Method\n- Collect flagged invoices from 2A, group by supplier GSTIN.\n- Check each GSTIN's return-filing history online (GST portal search / filing-status sites).\n- Classify: quarterly filer, filed later, never filed.\n- From FY 2022-23, also check Rule 37A reversals: where the supplier filed GSTR-1 but not GSTR-3B by 30 September of the next FY, the recipient must reverse by 30 November.",
+      "field_learning": "- **Lead:** About 310 flagged invoices from 97 suppliers came down to 2 genuine observations once quarterly filers and later filers were removed.\n- **Skill:** `gst-supplier-3b-filing-check` automates the online check and classification.",
+      "documents_to_call": [
+        "Payment proof and supplier ledger for the surviving invoices",
+        "Supplier's confirmation of tax paid, if any"
+      ],
+      "books_to_check": [
+        "GSTR-2A (GSTR-3B filing status column)",
+        "Creditors ledger"
+      ],
+      "returns_impact": [
+        "GSTR-2A B2B",
+        "GSTR-3B Table 4(A)(5)",
+        "GSTR-3B Table 4(B)(2)"
+      ],
+      "references": [
+        "Sec 16(2)(c) CGST Act",
+        "Rule 37A CGST Rules"
+      ],
+      "interest_penalty": "Sec 50(3) @ 18% if utilised; reclaim allowed once the supplier pays (Rule 37A).",
+      "audit_check": "Take every 2A invoice with GSTR-3B status 'N', verify the supplier's filing history online, drop quarterly and later filers, and raise only invoices where the supplier never filed a 3B for that period or after.",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "rule-37a-non-filer",
+        "itc-cancelled-supplier",
+        "excess-itc-2b-vs-3b"
+      ]
+    },
+    {
+      "id": "merchant-export-0-1-percent",
+      "title": "0.1% Supply to Merchant Exporter (N.40/2017 & 41/2017)",
+      "type": "law",
+      "pillar": "Exports",
+      "audit_status": "Confirmed",
+      "summary": "A supplier may charge 0.1% (0.05% CGST + 0.05% SGST, or 0.1% IGST) on goods sold to a registered merchant exporter only if every condition of Notification 40/2017-CT(R) / 41/2017-IT(R) is met. If the goods are not exported within 90 days, the concession is lost and full tax is payable by the supplier.",
+      "details": "### Conditions to verify for each invoice\n- Tax invoice charging 0.1% (not a bill of supply).\n- Merchant exporter registered with an Export Promotion Council or Commodity Board (RCMC).\n- Export within **90 days** of the invoice.\n- Shipping bill showing the supplier's GSTIN and tax invoice number.\n- Goods moved directly from the supplier to the port / ICD / registered warehouse.\n- Copy of the order placed at concessional rate given to the supplier's jurisdictional officer.\n- Merchant exporter gives the supplier and its jurisdictional officer the shipping bill / export general manifest proof.\n\n### Detection\n- GSTR-1 rows at rate 0.1 (or 0.05 + 0.05).\n- Single high-value invoices to trading exporters.",
+      "field_learning": "- **Confirmed observation:** A machine sold at 0.1% to a merchant exporter without proof of export within 90 days was confirmed as short payment at the full rate.",
+      "documents_to_call": [
+        "Purchase order from the merchant exporter at 0.1%",
+        "RCMC of the merchant exporter",
+        "Shipping bill with the supplier's GSTIN and invoice number, and EGM",
+        "Proof that the order copy was sent to the supplier's jurisdictional officer",
+        "E-way bill showing movement to port / warehouse"
+      ],
+      "books_to_check": [
+        "Sales Register: rate 0.1% rows",
+        "E-way bills for the invoice"
+      ],
+      "returns_impact": [
+        "GSTR-1 Table 4A / 4B",
+        "GSTR-3B Table 3.1(a)"
+      ],
+      "references": [
+        "Notification 40/2017-CT(R)",
+        "Notification 41/2017-IT(R)"
+      ],
+      "interest_penalty": "Tax at the normal rate less 0.1% paid, with Sec 50(1) interest from the month of supply; Sec 73/74 penalty.",
+      "audit_check": "Filter GSTR-1 for 0.1% supplies; for each invoice call for the RCMC, the shipping bill quoting the supplier's GSTIN and invoice within 90 days, and proof of the order copy to the jurisdictional officer; demand differential tax where any condition fails.",
+      "industries": [
+        "Trading & Importers",
+        "Manufacturing",
+        "IT & Exporters"
+      ],
+      "links": [
+        "sez-supplies-zero-rated",
+        "export-realization-rule-96a",
+        "hsn-rate-change-check"
+      ]
+    },
+    {
+      "id": "tax-charged-wrong-head",
+      "title": "Output Tax Charged Under the Wrong Head (IGST vs CGST+SGST)",
+      "type": "concept",
+      "pillar": "Outward Supply",
+      "audit_status": "Lead",
+      "summary": "Inter-State supplies must carry IGST; intra-State supplies CGST + SGST. Tax paid under the wrong head is not adjusted: the supplier pays under the correct head and claims refund of the wrong one (Sec 77 CGST / Sec 19 IGST).",
+      "details": "### Where it hides\n- B2B invoices where recipient state code (first 2 digits of GSTIN) differs from the place of supply used.\n- B2CL / B2CS rows with POS in another State but CGST + SGST charged.\n- SEZ supplies charged CGST + SGST (SEZ supply is always inter-State).\n- Services where POS follows the location of immovable property or event (Sec 12(3)/(7) IGST).\n\n### Legal position\n- The correct-head tax is payable; refund of the wrong head is available under Sec 77 CGST / Sec 19 IGST (Rule 89(1A); Circular 162/18/2021-GST on time limit from payment of correct tax).\n- **No interest** on the correct-head tax when it was first paid under the wrong head (Sec 77(2) CGST / Sec 19(2) IGST).\n- So the revenue point is small, but it matters for the recipient's ITC and for refunds already claimed.",
+      "field_learning": "- **Lead:** The GST Master Tool's GSTR-1 wrong-tax-head check flags rows where POS and tax type do not agree; results need a look at the invoice before raising.",
+      "documents_to_call": [
+        "Invoices for flagged rows with ship-to address",
+        "Any refund claimed under Sec 77 / Sec 19"
+      ],
+      "books_to_check": [
+        "Sales Register: POS vs tax head",
+        "GSTR-1 B2B / B2CL / B2CS"
+      ],
+      "returns_impact": [
+        "GSTR-1 Table 4, 5, 7",
+        "GSTR-3B Table 3.1(a) and 3.2"
+      ],
+      "references": [
+        "Sec 7 & 8 IGST Act",
+        "Sec 77 CGST Act",
+        "Sec 19 IGST Act",
+        "Rule 89(1A) CGST Rules",
+        "Circular 162/18/2021-GST"
+      ],
+      "interest_penalty": "No interest on the correct-head tax under Sec 77(2) / 19(2); tax under the correct head is still payable.",
+      "audit_check": "Compare place of supply with the tax head charged for every GSTR-1 row; ask the taxpayer to pay under the correct head where they differ and record that interest is not payable under Sec 77(2)/19(2).",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "itc-taken-wrong-head",
+        "sez-supplies-zero-rated",
+        "gstr1-vs-3b-short-payment"
+      ]
+    },
+    {
+      "id": "itc-taken-wrong-head",
+      "title": "ITC Taken Under the Wrong Head",
+      "type": "concept",
+      "pillar": "ITC",
+      "audit_status": "Lead",
+      "summary": "ITC must be taken in the head the supplier charged: IGST as IGST, CGST and SGST as CGST and SGST. A head-wise mismatch between 2B and 3B, or ITC of another State's CGST/SGST, is excess credit even if the total matches.",
+      "details": "### Patterns\n- **Head swap in 3B:** 2B shows CGST + SGST but 3B claims IGST (or the reverse). Total ITC ties; heads do not. Always tally IGST, CGST and SGST separately.\n- **Other State's CGST/SGST:** Hotel stays, events, restaurants and works in another State are charged that State's CGST + SGST (POS is the location). The recipient's registration in a different State cannot take it; GSTR-2B shows such ITC as not available.\n- **Supplier's wrong head:** If the supplier charged IGST on an intra-State supply, the recipient's ITC is exposed until the supplier corrects it.\n\n### Why it matters\n- Utilisation order (Sec 49, 49A, Rule 88A) means wrong-head IGST can be used to pay any tax; the excess may have been utilised, so interest applies under Rule 88B(3).",
+      "field_learning": "- **Lead:** The GST Master Tool's 2A wrong-head check and the head-wise 2B vs 3B worksheet surface these; ITC must tally head-wise for every FY.",
+      "documents_to_call": [
+        "Invoices for hotel, event and out-of-State services",
+        "Head-wise ITC register for the flagged months"
+      ],
+      "books_to_check": [
+        "Input IGST / CGST / SGST ledgers",
+        "Travel, hotel and conference expense ledgers"
+      ],
+      "returns_impact": [
+        "GSTR-2B (ITC not available)",
+        "GSTR-3B Table 4(A)(5) head-wise",
+        "GSTR-9 Table 6"
+      ],
+      "references": [
+        "Sec 16 CGST Act",
+        "Sec 49 / 49A CGST Act",
+        "Rule 88A / 88B CGST Rules",
+        "Sec 12 IGST Act"
+      ],
+      "interest_penalty": "Sec 50(3) @ 18% on wrongly availed credit if utilised; Sec 73/74 penalty.",
+      "audit_check": "Tally 2B and 3B ITC separately for IGST, CGST and SGST for each FY; disallow other-State CGST/SGST and any head-swapped credit.",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "tax-charged-wrong-head",
+        "excess-itc-2b-vs-3b",
+        "itc-management"
+      ]
+    },
+    {
+      "id": "boe-not-in-2a-documents",
+      "title": "Import ITC on BOEs Not in 2A/2B: Documents to Verify",
+      "type": "concept",
+      "pillar": "ITC",
+      "audit_status": "Confirmed",
+      "summary": "ITC on imports needs a bill of entry (or similar Customs document) in the taxpayer's own GSTIN, with IGST actually paid. When a BOE is not in the 2A/2B IMPG feed, the gap is often a feed problem, not fake credit, so the documents decide it.",
+      "details": "### Do not quantify from the feed alone\n- The IMPG feed can miss genuine BOEs (courier imports, amended BOEs, port connectivity issues). Ask for BOE copies and check ICEGATE before raising.\n- GSTR-9 Table 8G and the taxpayer's lists are self-declared; test against an independent source.\n\n### Checks on each document\n- **GSTIN on the BOE** is this registration. A BOE in another State's GSTIN of the same PAN is a distinct person (Sec 25(4)); the ITC belongs there.\n- **IGST paid:** duty challan / e-payment, out-of-charge.\n- **Courier imports:** CBE-XIII/XIV carries GSTIN and IGST; the courier's duty invoice is not the document.\n- **Month of claim** is not before the BOE date (Sec 16(2)(a)).\n- **Warehousing:** In-bond BOE does not give ITC; the ex-bond BOE does.\n- **Customs interest / penalty** is not IGST and gives no ITC.\n- **Customs audit / demand payments:** IGST paid on a demand for suppression is barred by Rule 36(3).\n- **Second claims:** the same BOE claimed twice, or claimed again when 2A already gave full IGST.\n- **Illegible scans:** ask for clear copies; keep them as pending, not disallowed.",
+      "field_learning": "- **Confirmed observations:** Import IGST with no document, second claims, and a courier BOE in the taxpayer's other-State GSTIN.\n- **Big lesson:** An apparent multi-crore import ITC excess shrank sharply once BOE copies came in: most of the BOEs were genuine BOEs of the GSTIN that had never reached 2A.\n- **Method:** Mark each row Allow / Disallow / Pending with the reason and provision, and keep a clickable index from each finding to its PDF so taxpayer doubts can be cleared quickly.",
+      "documents_to_call": [
+        "BOE-wise import IGST list: BOE no., date, port, IGST, month of claim",
+        "BOE copies (CBE-XIII/XIV for courier) for every BOE not in 2A/2B",
+        "Duty payment challans / ICEGATE e-payment proof",
+        "Ex-bond BOEs for warehoused goods",
+        "Customs audit letters / demand orders behind any IGST paid later"
+      ],
+      "books_to_check": [
+        "Input IGST (Import) ledger",
+        "Import purchase ledger / landed cost workings",
+        "GSTR-9 Table 8G vs 2A IMPG"
+      ],
+      "returns_impact": [
+        "GSTR-2A/2B IMPG and IMPGSEZ",
+        "GSTR-3B Table 4(A)(1)",
+        "GSTR-9 Table 6E / 8G"
+      ],
+      "references": [
+        "Sec 16(2) CGST Act",
+        "Rule 36(1)(d) CGST Rules",
+        "Rule 36(3) CGST Rules",
+        "Sec 25(4) CGST Act",
+        "Sec 16(2)(aa) CGST Act"
+      ],
+      "interest_penalty": "Sec 50(3) @ 18% where utilised; Sec 73/74 penalty.",
+      "audit_check": "For every import ITC row not in 2A/2B IMPG, call for the BOE / CBE and duty payment proof; disallow where the document is missing, in another GSTIN, claimed twice, or for Customs interest/penalty; keep illegible or late-feed items as pending.",
+      "industries": [
+        "Trading & Importers",
+        "Manufacturing",
+        "All"
+      ],
+      "links": [
+        "import-itc-double-claim-4a1-4a5",
+        "boe-itc-time-bar",
+        "excess-itc-2b-vs-3b",
+        "industry-machinery-traders-importers"
+      ]
+    },
+    {
+      "id": "boe-itc-time-bar",
+      "title": "Import ITC on BOE: Sec 16(4) Time Limit (Contested)",
+      "type": "law",
+      "pillar": "ITC",
+      "audit_status": "Lead",
+      "summary": "Whether the Sec 16(4) time limit applies to ITC on a bill of entry is contested. Sec 16(4) speaks of ITC \"in respect of any invoice or debit note\"; taxpayers argue a BOE is neither, while the department treats a BOE as a duty-paying document whose credit is subject to the same limit.",
+      "details": "### Getting the dates right first\n- **FY 2021-22 onwards:** ITC of a year can be taken up to 30 November of the following year (or the annual return date, if earlier).\n- **Up to FY 2020-21:** the due date of the September return of the following year applied, but **Sec 16(5)** (inserted with effect from 01.07.2017) allows ITC of FY 2017-18 to 2020-21 claimed in any return filed up to 30.11.2021.\n- Work out the limit for the BOE's FY, not the claim year. A BOE of March claimed in April of the next FY is usually within time.\n\n### The contest\n- **Taxpayer view:** Sec 16(4) names only invoices and debit notes; a BOE is a separate document under Rule 36(1)(d), so no time limit.\n- **Department view:** The BOE is the document on which ITC is taken in place of an invoice; the scheme of Sec 16 applies to it equally.\n- Record the taxpayer's argument in the para and keep this issue separate from clear-cut disallowances.",
+      "field_learning": "- **Lead:** Late-claimed BOEs were marked \"time-barred\" with Sec 16(4) read with 16(5), and the taxpayer's \"invoice or debit note\" argument was noted in the comment.\n- **Trap avoided:** BOEs of one FY claimed in April of the next FY first looked late; the limit for that FY had not expired.",
+      "documents_to_call": [
+        "BOE-wise list with BOE date and 3B month of claim",
+        "Reason for late claim"
+      ],
+      "books_to_check": [
+        "Input IGST (Import) ledger with claim month",
+        "GSTR-9C Table 12B / 12C"
+      ],
+      "returns_impact": [
+        "GSTR-3B Table 4(A)(1)",
+        "GSTR-9 Table 8G / 13"
+      ],
+      "references": [
+        "Sec 16(4) CGST Act",
+        "Sec 16(5) CGST Act",
+        "Rule 36(1)(d) CGST Rules"
+      ],
+      "interest_penalty": "Sec 50(3) @ 18% on utilised credit if the bar is upheld.",
+      "audit_check": "Compute the Sec 16(4) limit for the FY of each BOE (allowing Sec 16(5) for FY 2017-18 to 2020-21); list BOEs claimed after the limit as a separate, contested para.",
+      "industries": [
+        "Trading & Importers",
+        "Manufacturing"
+      ],
+      "links": [
+        "boe-not-in-2a-documents",
+        "excess-itc-2b-vs-3b",
+        "limitation-time-limits"
+      ]
+    },
+    {
+      "id": "sec-17-5-blocked-credits",
+      "title": "Blocked ITC under Sec 17(5): Field Hotspots",
+      "type": "law",
+      "pillar": "ITC",
+      "audit_status": "Confirmed",
+      "summary": "Sec 17(5) blocks ITC on motor vehicles, their insurance and repair, food and beverages, club and fitness memberships, travel benefits to employees, works contracts and goods/services for construction of immovable property, gifts, CSR expenditure and goods lost or destroyed. Each shows up as a named ledger in the trial balance.",
+      "details": "### Where to look\n- **Trial balance ledgers:** Vehicle running and maintenance, vehicle insurance, staff welfare / canteen, club subscription, travel, gifts and festival expenses, building repairs / civil works, CSR.\n- **GSTR-2B:** \"ITC not available\" sheet and invoices from hotels, caterers, clubs, car dealers, civil contractors.\n- **Supplier HSN screen:** Suppliers whose HSN/SAC profile has nothing to do with the taxpayer's business (see the HSN mismatch node).\n\n### Exceptions to remember\n- Motor vehicles: allowed for further supply of vehicles, passenger transport, driving training, or goods transport.\n- Food, insurance etc.: allowed where obligatory for employers under any law.\n- CSR: blocked from 01.10.2023 (Sec 17(5)(fa)).\n\n### Quantification\n- Where the taxpayer gives only yearly totals, interest is taken from the 20th April after year-end as the minimum; ask for invoice months to compute it properly.",
+      "field_learning": "- **Confirmed observation:** Ineligible ITC across several of these heads was confirmed for four years from ledger-wise data.\n- **Lesson:** Interest was worked from the April after year-end because invoice months were not supplied; ask for the month column at the start.",
+      "documents_to_call": [
+        "Ledger-wise list of ITC taken on vehicles, insurance, food, club, travel, gifts, works contracts, CSR",
+        "Insurance policies with the asset covered",
+        "Invoice months of the ITC claimed"
+      ],
+      "books_to_check": [
+        "Trial Balance: expense ledgers listed above",
+        "Fixed Asset Register: vehicles, buildings",
+        "CSR note in financial statements"
+      ],
+      "returns_impact": [
+        "GSTR-3B Table 4(B)(1)",
+        "GSTR-3B Table 4(D)(2)",
+        "GSTR-9 Table 7"
+      ],
+      "references": [
+        "Sec 17(5) CGST Act",
+        "Sec 17(5)(fa) CGST Act"
+      ],
+      "interest_penalty": "Sec 50(3) @ 18% where utilised; Sec 73/74 (74A from FY 2024-25) penalty.",
+      "audit_check": "Map every trial balance ledger that falls under Sec 17(5) to the ITC register, quantify ITC taken on it by month, and confirm reversal in GSTR-3B Table 4(B)(1).",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "sec-17-5-h",
+        "itc-reversal",
+        "supplier-hsn-mismatch-itc",
+        "itc-management"
+      ]
+    },
+    {
+      "id": "inter-branch-stock-transfer",
+      "title": "Inter-Branch Stock Transfers (Distinct Persons)",
+      "type": "concept",
+      "pillar": "Valuation & Rate",
+      "audit_status": "Lead",
+      "summary": "Stock moved between GSTINs of the same PAN is a supply between distinct persons (Sec 25(4), Schedule I para 2) and needs a tax invoice at a value under Rule 28. Under-valued, nil-value or missing transfer invoices are the usual findings.",
+      "details": "### Valuation\n- Rule 28: open market value, or value of like goods; at the option of the supplier, 90% of the price charged to an unrelated buyer where the recipient resells.\n- Second proviso to Rule 28: where the recipient is eligible for full ITC, the invoice value is deemed to be open market value. This protects most transfers, so focus on recipients who are not fully eligible.\n\n### Tests\n- Transfer price as a % of price to outside customers, product-wise.\n- Nil-value or token-value transfers (demo machines, samples).\n- Gaps in the stock-transfer invoice series.\n- Receiving branches' 2A: is the transfer invoice there, and was ITC taken?\n- Demo / capital machines moved to branches and later sold.\n- Head-office services to branches (cross-charge): Circular 199/11/2023-GST and Circular 210/4/2024-GST.\n- GSTR-9C reasons where the taxpayer admits errors in branch invoices.",
+      "field_learning": "- **Lead:** Transfers grew several-fold over the period and were priced well below sale price to outside customers; nil-value movements and invoice-series gaps were found.\n- **Lesson:** Ask for a GSTIN-wise list of all registrations under the PAN and how inter-unit supplies are priced, in the first requisition.",
+      "documents_to_call": [
+        "Stock-transfer register with product, quantity, value, recipient GSTIN",
+        "Pricing policy for transfers (Rule 28 basis)",
+        "Recipient branch's ITC on transfer invoices",
+        "List of all GSTINs under the PAN"
+      ],
+      "books_to_check": [
+        "Sales Register: STI series",
+        "Branch / HO current accounts",
+        "GSTR-9C Table 5 and reasons"
+      ],
+      "returns_impact": [
+        "GSTR-1 Table 4A (distinct persons)",
+        "GSTR-3B Table 3.1(a)",
+        "GSTR-9 Table 4"
+      ],
+      "references": [
+        "Sec 25(4) CGST Act",
+        "Schedule I para 2",
+        "Rule 28 CGST Rules",
+        "Circular 199/11/2023-GST",
+        "Circular 210/4/2024-GST"
+      ],
+      "interest_penalty": "Differential tax with Sec 50(1) interest where under-valued and the recipient is not fully eligible for ITC.",
+      "audit_check": "Reconcile the stock-transfer register with GSTR-1, test transfer prices against outside sales, list nil-value transfers and invoice-series gaps, and check recipients' ITC eligibility before raising valuation.",
+      "industries": [
+        "Trading & Importers",
+        "Manufacturing",
+        "FMCG"
+      ],
+      "links": [
+        "valuation-related-party-discounts",
+        "capital-goods-to-stock-in-trade",
+        "books-vs-returns-turnover"
+      ]
+    },
+    {
+      "id": "capital-goods-to-stock-in-trade",
+      "title": "Capital Goods Converted to Stock-in-Trade and Sold",
+      "type": "concept",
+      "pillar": "Books & Cross-Checks",
+      "audit_status": "Lead",
+      "summary": "Moving a machine from fixed assets to stock-in-trade is not a supply, but the later sale is a supply of capital goods on which ITC was taken. Sec 18(6) with Rule 44(6) sets the floor: tax on sale value, or ITC taken less 5 percentage points per quarter, whichever is higher.",
+      "details": "### Source of the lead\n- Form 3CD Clause 15 lists capital assets converted into stock-in-trade, with cost and conversion value.\n- ITR capital-gains schedules and fixed-asset deductions give sale values and dates.\n\n### Working (per machine)\n- A: tax on transaction value of the sale.\n- B: ITC taken minus 5% for every quarter or part from the date of the purchase invoice/BOE.\n- Payable: higher of A and B. Shortfall arises when the machine is sold cheaply soon after purchase.\n\n### Traps\n- Conversion value is not the sale value; trace each machine to its sale invoice (serial number).\n- Demo machines sent to branches on transfer invoices and later converted.\n- Assets sold directly from the fixed-asset register (profit on sale of assets) are outside Clause 15; ask for all disposals.\n- Write-off, scrap or loss instead of sale: Sec 17(5)(h) reversal applies, not 18(6).",
+      "field_learning": "- **Lead:** Demo machines converted to stock over three years were tested; in most cases tax on value exceeded the 18(6) floor, and one machine showed a shortfall.\n- **Format used:** an asset-wise Excel statement (23 columns: purchase document, ITC, conversion, sale invoice, buyer, GSTR-1 period, Rule 44(6) working).",
+      "documents_to_call": [
+        "Asset-wise statement of every capital asset sold, converted or disposed: purchase invoice/BOE, ITC taken, conversion date and value, sale invoice, buyer GSTIN, GSTR-1 period, Rule 44(6) working",
+        "Fixed Asset Register with disposals",
+        "Sale invoices and e-way bills"
+      ],
+      "books_to_check": [
+        "Form 3CD Clause 15",
+        "Fixed Asset Register / schedule: deductions",
+        "Trial Balance: profit/loss on sale of assets",
+        "ITR capital gains schedules"
+      ],
+      "returns_impact": [
+        "GSTR-1 Table 4",
+        "GSTR-3B Table 3.1(a)",
+        "GSTR-9 Table 4"
+      ],
+      "references": [
+        "Sec 18(6) CGST Act",
+        "Rule 44(6) CGST Rules",
+        "Sec 17(5)(h) CGST Act"
+      ],
+      "interest_penalty": "Shortfall with Sec 50(1) interest from the month of sale; Sec 73/74 penalty.",
+      "audit_check": "List every asset in 3CD Clause 15 and fixed-asset disposals, trace each to its sale invoice, and compare tax charged with ITC less 5% per quarter under Rule 44(6); demand the higher amount where short.",
+      "industries": [
+        "Trading & Importers",
+        "Manufacturing"
+      ],
+      "links": [
+        "fixed-asset-disposal-sec-18-6",
+        "inter-branch-stock-transfer",
+        "pnl-other-income"
+      ]
+    },
+    {
+      "id": "credit-notes-issued-credibility",
+      "title": "Credit Notes Issued by Taxpayer: Credibility Test",
+      "type": "concept",
+      "pillar": "Outward Supply",
+      "audit_status": "Lead",
+      "summary": "Credit notes reported in GSTR-1 Table 9B reduce output tax, so each must rest on a real ground under Sec 34(1) (return, overcharge, deficiency, post-sale discount), be issued within the Sec 34(2) time limit, and from 01.10.2025 be matched by the recipient's ITC reversal.",
+      "details": "### Tests\n- **Register vs GSTR-1:** Credit notes in GSTR-1 that are not in the sales / credit-note register are the first red flag.\n- **Time limit:** Not later than 30 November after the end of the FY (or the annual return date, if earlier).\n- **Discounts:** Sec 15(3)(b) conditions; Circular 251/08/2025-GST on post-sale discounts (financial credit notes cannot reduce output tax).\n- **Recipient reversal:** Proviso to Sec 34(2) from 01.10.2025: no reduction unless the registered recipient has reversed the ITC. For earlier periods, check the recipient's 2A/IMS action.\n- **Round amounts to individuals / proprietors**, notes without an original invoice reference, and notes in the last month of the year are high risk.\n\n### Sampling (when hundreds of notes exist)\n- Layer 1: value (top notes covering most of the tax).\n- Layer 2: risk (round values, no invoice reference, year-end, unregistered or proprietor recipients).\n- Layer 3: random notes from the remainder.",
+      "field_learning": "- **Lead:** About 510 credit notes reduced output tax in GSTR-1 with no entry in the sales register. A three-layer sample of about 75 notes covered most of the value at risk and was called for under Sec 65(5) / Rule 101(3).\n- **Lead:** Credit notes in the register often lacked the original invoice reference.",
+      "documents_to_call": [
+        "Credit note register with original invoice no. and date, reason, 3B month",
+        "Copies of sampled credit notes with supporting documents (return GRN, discount scheme, agreement)",
+        "Recipients' confirmation of ITC reversal",
+        "Discount policy / schemes for the period"
+      ],
+      "books_to_check": [
+        "Sales Returns / Discount ledgers",
+        "Credit note register",
+        "Customer ledgers for sampled notes"
+      ],
+      "returns_impact": [
+        "GSTR-1 Table 9B",
+        "GSTR-3B Table 3.1(a)",
+        "GSTR-9 Table 4I / 4J"
+      ],
+      "references": [
+        "Sec 34 CGST Act",
+        "Sec 15(3)(b) CGST Act",
+        "Rule 53(1A) CGST Rules",
+        "Circular 251/08/2025-GST",
+        "Circular 212/6/2024-GST"
+      ],
+      "interest_penalty": "Output tax reduced without basis is recoverable with Sec 50(1) interest; Sec 73/74 penalty.",
+      "audit_check": "Match GSTR-1 Table 9B credit notes to the register, apply value, risk and random sampling, and call for the reason, original invoice and recipient's ITC reversal for each sampled note; disallow notes without a valid Sec 34 ground or issued after the time limit.",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "valuation-related-party-discounts",
+        "supplier-credit-notes-itc-reversal",
+        "gstr1-vs-3b-short-payment"
+      ]
+    },
+    {
+      "id": "supplier-debit-notes-verification",
+      "title": "Supplier Debit Notes in 2A: Verification",
+      "type": "concept",
+      "pillar": "ITC",
+      "audit_status": "Lead",
+      "summary": "A debit note increases the value of an earlier supply (Sec 34(3)); ITC on it needs a real underlying invoice and supply. Debit notes with no invoice behind them, booked as purchases, or taken without appearing in 2A need explanation.",
+      "details": "### Patterns seen\n- Debit note in 2A with **no invoice** from that supplier in any period; the register books it as a \"purchase\".\n- Debit note in 2A but **not in the ITC register**; check whether ITC was taken anyway in 3B.\n- Debit note in the register but **not in 2A** (Sec 16(2)(aa) issue).\n- Debit note reported late and later **amended to a token value** by the supplier.\n- Insurance policy debit notes with an **equal credit note** in the same period: a cancel-and-rebook, net nil.\n\n### Time limit\n- From 01.01.2021 the Sec 16(4) limit runs from the debit note's own date (the link to the original invoice date was removed by the Finance Act 2020).",
+      "field_learning": "- **Lead:** 66 supplier debit notes over five years were scrutinised; a handful had no underlying invoice, were missing from the register, or were amended to nominal value. The rest were small or net nil.",
+      "documents_to_call": [
+        "Underlying invoice, supply documents and payment for each flagged debit note",
+        "Reason for the debit note",
+        "3B month in which ITC was taken"
+      ],
+      "books_to_check": [
+        "ITC register: debit note rows",
+        "Supplier ledgers",
+        "GSTR-2A CDNR / B2B (note type D)"
+      ],
+      "returns_impact": [
+        "GSTR-2A/2B CDNR",
+        "GSTR-3B Table 4(A)(5)"
+      ],
+      "references": [
+        "Sec 34(3) CGST Act",
+        "Sec 16(2)(aa) CGST Act",
+        "Sec 16(4) CGST Act"
+      ],
+      "interest_penalty": "Sec 50(3) @ 18% where utilised; Sec 73/74 penalty.",
+      "audit_check": "List supplier debit notes in 2A and the ITC register, match them both ways, and for any note without an underlying invoice, missing from either side, or amended to nominal value, call for the supply documents and confirm ITC taken in 3B.",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "supplier-credit-notes-itc-reversal",
+        "excess-itc-2b-vs-3b",
+        "credit-notes-issued-credibility"
+      ]
+    },
+    {
+      "id": "supplier-credit-notes-itc-reversal",
+      "title": "ITC Reversal on Credit Notes Issued by Suppliers",
+      "type": "concept",
+      "pillar": "ITC",
+      "audit_status": "Lead",
+      "summary": "When a supplier issues a credit note that reduces tax, the recipient must reduce its ITC. Credit notes in 2A/2B CDNR that never reduced 3B ITC are excess credit.",
+      "details": "### Test\n- Total 2A/2B CDNR credit notes FY-wise and head-wise.\n- Compare with reductions in 3B: netted in 4(A)(5) or shown in 4(B)(2), and GSTR-9 Table 6/7.\n- From October 2024, IMS actions (accept / reject / pending) decide whether the credit note flows into 2B; a rejected credit note needs the recipient's reason.\n- From 01.10.2025 the supplier cannot reduce output tax unless the recipient has reversed (Sec 34(2) proviso), so supplier and recipient positions should now match.\n- Financial / commercial credit notes (no GST reduction) do not require reversal (Circular 251/08/2025-GST).\n\n### Common gap\n- Taxpayer claims full 2B B2B ITC but ignores the CDNR sheet, so 4(A)(5) is higher than 2B net.",
+      "field_learning": "- **Lead:** Credit notes received but not reversed were part of the supplier-side risk tests in the desk review.",
+      "documents_to_call": [
+        "Supplier credit note register with 3B month of reversal",
+        "IMS action log for rejected credit notes"
+      ],
+      "books_to_check": [
+        "Purchase Returns / Discount received ledgers",
+        "Supplier ledgers"
+      ],
+      "returns_impact": [
+        "GSTR-2A/2B CDNR",
+        "GSTR-3B Table 4(A)(5) / 4(B)(2)",
+        "GSTR-9 Table 6 / 7"
+      ],
+      "references": [
+        "Sec 34 CGST Act",
+        "Sec 16 CGST Act",
+        "Circular 251/08/2025-GST"
+      ],
+      "interest_penalty": "Sec 50(3) @ 18% where utilised; Sec 73/74 penalty.",
+      "audit_check": "Compare FY-wise and head-wise CDNR totals in 2A/2B with the reductions shown in GSTR-3B; demand reversal of any credit-note tax not reduced from ITC.",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "excess-itc-2b-vs-3b",
+        "credit-notes-issued-credibility",
+        "supplier-debit-notes-verification"
+      ]
+    },
+    {
+      "id": "rcm-freight-gta",
+      "title": "RCM on Freight (GTA) and Transport",
+      "type": "law",
+      "pillar": "RCM",
+      "audit_status": "Lead",
+      "summary": "Freight paid to a Goods Transport Agency is under RCM at 5% unless the GTA has opted for forward charge. Freight ledgers (inward and outward) must tie to RCM paid in 3B Table 3.1(d), and RCM ITC must not exceed RCM paid.",
+      "details": "### Decide who the payee is\n- **GTA:** Issues a consignment note; RCM applies where the recipient is a factory, society, co-operative, registered person, body corporate, partnership or casual taxable person.\n- **Forward charge GTA:** GTA that has opted to pay tax itself (declaration for the FY); then no RCM.\n- **Not GTA:** Individual truck owners without a consignment note (exempt), courier services (forward charge), rail freight.\n- **Small consignments:** exemption for low-value freight per consignment / per carriage.\n\n### Tests\n- Freight Inward + Freight Outward ledgers vs RCM paid, month-wise.\n- 26AS / AIS 194C deductions to transporters: payees missing from the RCM register.\n- Self-invoice and payment voucher for each RCM payment (Sec 31(3)(f), (g)).\n- Ocean freight on CIF imports: RCM was struck down by the Supreme Court (Mohit Minerals, 2022); do not raise it.",
+      "field_learning": "- **Lead:** Freight ledgers were compared with 3.1(d) and the RCM register; a small RCM shortfall could not be re-derived later because the working was lost. Keep the RCM working ledger-by-ledger in the audit file.",
+      "documents_to_call": [
+        "Freight inward and outward ledgers with payee GSTIN",
+        "RCM register with self-invoices",
+        "GTA forward-charge declarations for the FY"
+      ],
+      "books_to_check": [
+        "P&L: Freight Inward / Outward, Carriage",
+        "26AS / AIS: 194C payees",
+        "RCM register"
+      ],
+      "returns_impact": [
+        "GSTR-3B Table 3.1(d)",
+        "GSTR-3B Table 4(A)(3)",
+        "GSTR-9 Table 4G / 6C-6D"
+      ],
+      "references": [
+        "Sec 9(3) CGST Act",
+        "Notification 13/2017-CT(R)",
+        "Notification 11/2017-CT(R)",
+        "Sec 31(3)(f) CGST Act"
+      ],
+      "interest_penalty": "Sec 50(1) @ 18% on RCM paid late (must be paid in cash); ITC on RCM is available in the month of payment.",
+      "audit_check": "Reconcile freight ledgers with RCM paid in GSTR-3B Table 3.1(d) month-wise, classify each payee as GTA (RCM or forward charge), non-GTA transporter or courier, and demand RCM on GTA freight not discharged.",
+      "industries": [
+        "Manufacturing",
+        "Trading & Importers",
+        "FMCG",
+        "All"
+      ],
+      "links": [
+        "rcm-domestic-hotspots",
+        "rcm-import-of-services",
+        "form-26as-itr-recon"
+      ]
+    },
+    {
+      "id": "stock-write-off-obsolescence",
+      "title": "Stock Write-Off, Obsolescence & Shortages",
+      "type": "concept",
+      "pillar": "ITC",
+      "audit_status": "Lead",
+      "summary": "Goods written off as obsolete, expired, damaged or found short are goods \"written off\" under Sec 17(5)(h); ITC on them must be reversed. A provision or NRV write-down for goods still held is different and needs verification before raising.",
+      "details": "### Distinguish\n- **Write-off:** Goods removed from inventory and destroyed or discarded: reverse ITC.\n- **Provision for obsolescence / NRV write-down:** Goods still held for sale: no reversal until written off, destroyed or given away.\n- **Shortage:** Physical verification shortage beyond normal: treat as lost unless explained.\n- **Sold as scrap:** Taxable supply at scrap value; reversal is not needed for that part.\n\n### Sources\n- P&L: inventory written off, provision for slow-moving stock.\n- Form 3CD Clause 35: quantitative details, shortages.\n- Stock audit / physical verification reports; CARO remarks on inventory.",
+      "field_learning": "- **Lead:** Stock write-offs and provisions in the trial balance were raised as questions; the taxpayer's reply decides whether goods were destroyed, still held or scrapped.",
+      "documents_to_call": [
+        "Write-off statement with item, quantity, value and ITC",
+        "Physical verification and destruction records",
+        "Scrap sale invoices"
+      ],
+      "books_to_check": [
+        "P&L: Inventory written off / Provision for obsolescence",
+        "Form 3CD Clause 35",
+        "CARO report on inventory"
+      ],
+      "returns_impact": [
+        "GSTR-3B Table 4(B)(1)",
+        "GSTR-9 Table 7E"
+      ],
+      "references": [
+        "Sec 17(5)(h) CGST Act",
+        "Sec 16(1) CGST Act"
+      ],
+      "interest_penalty": "Sec 50(3) @ 18% on utilised ITC attributable to written-off goods.",
+      "audit_check": "Separate actual write-offs from provisions; for goods written off, destroyed or short, compute ITC on them and confirm reversal in GSTR-3B Table 4(B)(1).",
+      "industries": [
+        "Pharmaceuticals",
+        "FMCG",
+        "Trading & Importers",
+        "Manufacturing"
+      ],
+      "links": [
+        "pnl-stock-writeoff",
+        "sec-17-5-h",
+        "loss-of-stock-natural-calamity",
+        "sale-of-scrap"
+      ]
+    },
+    {
+      "id": "belated-invoice-reporting-interest",
+      "title": "Invoices Reported Late in GSTR-1: Interest",
+      "type": "concept",
+      "pillar": "Interest & Procedure",
+      "audit_status": "Confirmed",
+      "summary": "An invoice reported in a later month's GSTR-1 than its invoice month was taxed late. Interest under Sec 50(1) runs from the due date of the month of supply to the date of payment.",
+      "details": "### Test\n- In GSTR-1, compare invoice date with the return period in which it was reported.\n- Tax on such invoices was paid with that later 3B, so interest is due for the gap.\n- Ignore amendments (B2BA) that only correct details of an invoice already reported in time.\n- Also check DRC-03s for the month-wise interest working.",
+      "field_learning": "- **Confirmed observation:** A small interest demand on invoices reported in later GSTR-1 periods was confirmed (the GST Master Tool's \"belated invoices\" check).",
+      "documents_to_call": [
+        "Explanation for late-reported invoices"
+      ],
+      "books_to_check": [
+        "Sales Register: invoice date vs GSTR-1 period"
+      ],
+      "returns_impact": [
+        "GSTR-1 Table 4 / 5 (invoice date vs period)",
+        "GSTR-3B Table 3.1(a)"
+      ],
+      "references": [
+        "Sec 50(1) CGST Act",
+        "Sec 37 CGST Act",
+        "Sec 12 / 13 CGST Act"
+      ],
+      "interest_penalty": "Sec 50(1) @ 18% from the due date of the month of supply to the month of payment.",
+      "audit_check": "Flag GSTR-1 invoices whose date falls in an earlier month than the return period, compute interest under Sec 50(1) for the delay, and include it in the audit para.",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "sec-50-interest",
+        "gstr1-vs-3b-short-payment",
+        "drc-03-voluntary-payment-check"
+      ]
+    },
+    {
+      "id": "drc-03-voluntary-payment-check",
+      "title": "DRC-03 Voluntary Payments: Verify Interest",
+      "type": "concept",
+      "pillar": "Interest & Procedure",
+      "audit_status": "Lead",
+      "summary": "A DRC-03 shows tax was paid, but not that interest was paid correctly. Interest must run from the due date of each item's original month, not from year-end.",
+      "details": "### Checks\n- Download every DRC-03 with its PDF from the back office.\n- Ask for the month-wise working behind each DRC-03.\n- Common error: interest worked from March (or from the annual return) for items of the whole year.\n- Match each DRC-03 to the para it settles; reduce the para tax only by the matching amount.\n- Interest paid by debit to the credit ledger is not valid; interest must be paid in cash.",
+      "field_learning": "- **Lead:** DRC-03 interest had been computed from March for items spread over the year; the shortfall in interest is recoverable.\n- **Practice:** Record each DRC-03 ARN against its para in the audit report.",
+      "documents_to_call": [
+        "Every DRC-03 with its month-wise interest working",
+        "Notices or orders the DRC-03 was paid against"
+      ],
+      "books_to_check": [
+        "Electronic cash ledger",
+        "GST expense / interest ledger"
+      ],
+      "returns_impact": [
+        "DRC-03",
+        "Electronic Cash Ledger"
+      ],
+      "references": [
+        "Sec 50 CGST Act",
+        "Sec 73(5) / 74(5) CGST Act",
+        "Rule 142(2) CGST Rules"
+      ],
+      "interest_penalty": "Short interest recoverable under Sec 50.",
+      "audit_check": "Download every DRC-03, call for the month-wise working, recompute interest from the due date of each item's original month and demand the shortfall.",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "sec-50-interest",
+        "belated-invoice-reporting-interest",
+        "limitation-time-limits"
+      ]
+    },
+    {
+      "id": "limitation-time-limits",
+      "title": "Time Limits: Sec 73 / 74 / 74A and Earlier Proceedings",
+      "type": "law",
+      "pillar": "Interest & Procedure",
+      "audit_status": "Lead",
+      "summary": "Fix the last date for a notice under Sec 73 and Sec 74 (Sec 74A from FY 2024-25) for each FY of the audit period on day one. A year past the Sec 73 date yields only voluntary payment, or a Sec 74 case with evidence of suppression.",
+      "details": "### Order of work\n- Note the ADT-01 / commencement date; Sec 65(6) gives three months, extendable.\n- For each FY, write the Sec 73 notice date (3 months before the 3-year order limit from the annual return due date) and the Sec 74 notice date (6 months before the 5-year limit).\n- FY 2024-25 onwards: Sec 74A (notice within 42 months of the annual return due date).\n- Check for SCNs, ASMT-10 or earlier audits already covering a year or an issue, so it is not raised twice.\n- Work the oldest open year first.\n\n### Penalty notes\n- Under Sec 73, no penalty if tax and interest are paid before the notice.\n- Under Sec 74, 15% penalty if paid before the notice (with interest).",
+      "field_learning": "- **Lead / lesson:** Sec 73 dates for the oldest years had passed by the time paras were ready; one year was excluded because an earlier SCN already covered it.",
+      "documents_to_call": [
+        "Copies of earlier SCNs, ASMT-10 notices, orders and audit reports for the GSTIN"
+      ],
+      "books_to_check": [
+        "GST back office: proceedings history"
+      ],
+      "returns_impact": [
+        "GSTR-9 due date per FY"
+      ],
+      "references": [
+        "Sec 65 CGST Act",
+        "Sec 73 / 74 / 74A CGST Act"
+      ],
+      "interest_penalty": "Determines whether penalty applies and at what rate.",
+      "audit_check": "Prepare a limitation table for every FY at the start of the audit, note earlier proceedings covering any year or issue, and prioritise paras for years closest to their notice deadline.",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "sec-50-interest",
+        "drc-03-voluntary-payment-check",
+        "boe-itc-time-bar"
+      ]
+    },
+    {
+      "id": "hsn-rate-change-check",
+      "title": "HSN-wise Rate Check and Rate Changes",
+      "type": "concept",
+      "pillar": "Valuation & Rate",
+      "audit_status": "Lead",
+      "summary": "Test the rate charged on each HSN in GSTR-1 against the rate schedule in force on the invoice date. Rate changes during the audit period are where short payment usually hides.",
+      "details": "### Method\n- Take GSTR-1 HSN summary (Table 12) and invoice-level B2B rows.\n- For each HSN, list rates used; any HSN with two or more rates needs a look.\n- Overlay every rate notification affecting those HSNs in the period (e.g. a 12% to 18% change on an input such as printing ink).\n- Check the time of supply around the change date (Sec 14).\n- Separately check concessional rates claimed on the strength of a notification (5%, 0.1%, nil).",
+      "field_learning": "- **Lead:** A rate change on printing ink caught a few invoices still billed at the old rate; concessional 5% and 0.1% rows became confirmed paras.",
+      "documents_to_call": [
+        "Invoices for rows at the old rate after a change"
+      ],
+      "books_to_check": [
+        "GSTR-1 Table 12 HSN summary",
+        "Sales Register: HSN and rate"
+      ],
+      "returns_impact": [
+        "GSTR-1 Table 12",
+        "GSTR-9 Table 17"
+      ],
+      "references": [
+        "Notification 1/2017-CT(R)",
+        "Sec 14 CGST Act",
+        "Sec 15 CGST Act"
+      ],
+      "interest_penalty": "Differential tax with Sec 50(1) interest; Sec 73/74 penalty.",
+      "audit_check": "Group GSTR-1 rows by HSN and rate, flag HSNs billed at more than one rate, and test each against the rate in force on the invoice date.",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "concessional-supply-research-institutions",
+        "merchant-export-0-1-percent",
+        "gstr1-vs-3b-short-payment"
+      ]
+    },
+    {
+      "id": "supplier-hsn-mismatch-itc",
+      "title": "Supplier HSN Mismatch: ITC Not in Furtherance of Business",
+      "type": "concept",
+      "pillar": "ITC",
+      "audit_status": "Lead",
+      "summary": "Suppliers whose own outward HSN/SAC profile has nothing to do with the taxpayer's business are a screening lead for ITC on personal, blocked or non-genuine purchases (Sec 16(1), Sec 17(5)).",
+      "details": "### Method\n- From 2B, list supplier GSTINs with the ITC taken from each.\n- Fetch each supplier's HSN-wise outward supplies (GSTR-1 Table 12) from the portal or a lookup site.\n- Compare with the taxpayer's own core HSN profile; shortlist suppliers with no overlap.\n- Call for invoices from the shortlisted suppliers and check what was bought.\n\n### What usually turns up\n- Furniture, jewellery, consumer electronics, construction materials, hotels and caterers (Sec 17(5)), and occasionally invoice-only suppliers.",
+      "field_learning": "- **Lead / tooling:** Built the GSTIN-HSN Relevance Screener workbook and the `gst-supplier-hsn-mismatch` skill for this check; it feeds the blocked-ITC and fake-invoice paras.",
+      "documents_to_call": [
+        "Invoices and payment proof from shortlisted suppliers",
+        "Purpose / end use of the goods or services"
+      ],
+      "books_to_check": [
+        "Purchase Register by supplier",
+        "Expense ledgers where these purchases were booked"
+      ],
+      "returns_impact": [
+        "GSTR-2B B2B",
+        "GSTR-3B Table 4(A)(5)"
+      ],
+      "references": [
+        "Sec 16(1) CGST Act",
+        "Sec 17(5) CGST Act"
+      ],
+      "interest_penalty": "Sec 50(3) @ 18% where utilised; Sec 73/74 penalty.",
+      "audit_check": "Screen 2B suppliers by their outward HSN profile, shortlist those unrelated to the taxpayer's business, and call for invoices to test eligibility under Sec 16(1) and 17(5).",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "sec-17-5-blocked-credits",
+        "itc-cancelled-supplier",
+        "excess-itc-2b-vs-3b"
+      ]
+    },
+    {
+      "id": "ewb-document-sampling",
+      "title": "E-way Bill and Document Sampling Method",
+      "type": "books",
+      "pillar": "Books & Cross-Checks",
+      "audit_status": "Lead",
+      "summary": "When calling for invoices, e-way bills and transport proof, keep the sample small and pointed: about 20 to 30 invoices in all, chosen at random from doubtful vendors, each above the e-way bill limit.",
+      "details": "### Rules of thumb\n- Taxpayers cannot produce hundreds of documents; 20 to 30 invoices in total is workable.\n- Do not take every invoice of one high-risk supplier.\n- Do not pick the largest invoices: they are usually well documented.\n- Pick random invoices from suspicious vendors.\n- Every invoice must be above the e-way bill limit, so the movement can be verified on the EWB portal.\n- For large populations (e.g. credit notes), use value, risk and random layers.",
+      "field_learning": "- **Practice:** This sampling rule was applied to e-way bill and credit-note calls; the requisition cites Sec 65(5) / Rule 101(3).",
+      "documents_to_call": [
+        "Invoices, e-way bills, LR / consignment notes and payment proof for sampled invoices"
+      ],
+      "books_to_check": [
+        "E-way bill summary (inward and outward)",
+        "Purchase Register"
+      ],
+      "returns_impact": [
+        "E-way bill portal",
+        "GSTR-2A B2B"
+      ],
+      "references": [
+        "Rule 138 CGST Rules",
+        "Sec 65(5) CGST Act",
+        "Rule 101(3) CGST Rules"
+      ],
+      "interest_penalty": "Not applicable (method node).",
+      "audit_check": "Select 20 to 30 EWB-eligible invoices at random from doubtful vendors and verify movement on the e-way bill portal against the taxpayer's documents.",
+      "industries": [
+        "All"
+      ],
+      "links": [
+        "itc-cancelled-supplier",
+        "supplier-hsn-mismatch-itc",
+        "credit-notes-issued-credibility"
+      ]
+    },
+    {
+      "id": "industry-machinery-traders-importers",
+      "title": "Industry: Machinery & Equipment Traders / Importers",
+      "type": "industry",
+      "pillar": "ITC",
+      "audit_status": "Lead",
+      "summary": "Traders and importers of machines, printers and consumables with branches across States: import ITC, demo machines, branch transfers, concessional institutional sales and credit notes drive most findings.",
+      "details": "### Focus areas for this profile\n- Import IGST: BOEs not in 2A, courier imports, other-State GSTIN BOEs, double claims with courier invoices.\n- Demo machines: capitalised, moved to branches, converted to stock and sold (Sec 18(6)).\n- Concessional sales: 5% to research institutions, 0.1% to merchant exporters, SEZ under LUT.\n- Multi-GSTIN PAN: branch transfers, PAN-wide income-tax data.\n- Large credit-note volumes (dealer schemes, returns).\n- Natural calamity stock losses in coastal cities.",
+      "field_learning": "- Built from a five-year audit of a printing-machine and consumables trader with about 16 GSTINs.",
+      "documents_to_call": [
+        "Business note: products, HSN, branches, warehouses, demo policy"
+      ],
+      "books_to_check": [
+        "Import purchase ledgers",
+        "Fixed Asset Register (demo machines)",
+        "Stock-transfer register"
+      ],
+      "returns_impact": [
+        "GSTR-3B Table 4(A)(1)",
+        "GSTR-1 Table 6B",
+        "GSTR-1 Table 9B"
+      ],
+      "references": [
+        "Sec 16 CGST Act",
+        "Sec 18(6) CGST Act",
+        "Rule 28 CGST Rules"
+      ],
+      "interest_penalty": "Mostly Sec 50(3) on ITC and Sec 50(1) on short-paid output tax.",
+      "audit_check": "For an importer-trader, start with import ITC vs BOEs, demo-machine conversions, branch transfers and concessional sales before general checks.",
+      "industries": [
+        "Trading & Importers"
+      ],
+      "links": [
+        "boe-not-in-2a-documents",
+        "import-itc-double-claim-4a1-4a5",
+        "capital-goods-to-stock-in-trade",
+        "inter-branch-stock-transfer",
+        "concessional-supply-research-institutions",
+        "merchant-export-0-1-percent",
+        "sez-supplies-zero-rated",
+        "loss-of-stock-natural-calamity"
       ]
     }
   ]
